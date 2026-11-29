@@ -6,6 +6,7 @@
 // 3. La page suit la publication déclenchée par le dernier envoi : elle traite tous les fichiers en attente.
 // 4. La suppression d'un mois dépose une demande via le service ; la publication retire ensuite le fichier Excel,
 //    les données et les agendas du mois.
+// 5. « Régénérer les calendriers » dépose de même une demande : la publication relit alors tous les plannings.
 
 const root = document.querySelector('[data-upload]');
 const SERVICE = root.dataset.service;
@@ -35,6 +36,9 @@ const stepDelete = $('#etape-suppression');
 const deleteList = $('[data-delete-list]');
 const deleteEmpty = $('[data-delete-empty]');
 const deleteStatus = $('[data-delete-status]');
+const stepRegenerate = $('#etape-regeneration');
+const regenerateButton = $('[data-regenerate]');
+const regenerateStatus = $('[data-regenerate-status]');
 
 /* ------------------------------------------------------------------ */
 /* Outils                                                              */
@@ -118,6 +122,7 @@ function showStep() {
   stepPassword.hidden = Boolean(password);
   stepFile.hidden = !password;
   stepDelete.hidden = !password;
+  stepRegenerate.hidden = !password;
   passwordInfo.hidden = !password;
 }
 
@@ -1012,6 +1017,63 @@ deleteList.addEventListener('click', async (event) => {
   } else {
     li.remove();
     setStatusOf(deleteStatus, 'warning', 'La suppression est enregistrée, mais la mise en ligne n’est pas encore terminée. Revenez sur la page des plannings dans quelques minutes.');
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* Régénération de tous les calendriers                                */
+/* ------------------------------------------------------------------ */
+
+let regenerating = false;
+
+regenerateButton.addEventListener('click', async () => {
+  if (regenerating) return;
+  regenerating = true;
+  // Le bouton reste focalisable pendant l'opération (aria-disabled) : le focus clavier n'est pas perdu
+  regenerateButton.setAttribute('aria-disabled', 'true');
+  const done = () => {
+    regenerating = false;
+    regenerateButton.removeAttribute('aria-disabled');
+  };
+  setStatusOf(regenerateStatus, '', 'Demande de régénération envoyée…');
+  let result;
+  try {
+    result = await service('regenerer', {}, 30000);
+  } catch {
+    result = null;
+  }
+  if (!result?.ok) {
+    done();
+    const { erreur, message } = result?.data ?? {};
+    if (erreur === 'mot-de-passe') {
+      forgetPassword();
+      password = '';
+      showStep();
+      askPassword('Le mot de passe a changé : saisissez le nouveau, puis recommencez.');
+      return;
+    }
+    setStatusOf(regenerateStatus, 'error', !result
+      ? UNREACHABLE
+      : result.status === 429
+        ? 'Trop de demandes en peu de temps : patientez une minute, puis réessayez.'
+        : SERVICE_PROBLEMS.includes(erreur)
+          ? `${message} Prévenez la personne qui gère l’outil.`
+          : message || `Le service de dépôt a renvoyé une erreur (${result.status}).`,
+    technicalDetail(result?.data?.detail));
+    return;
+  }
+  setStatusOf(regenerateStatus, 'progress', 'Régénération en cours : tous les plannings sont relus, environ une minute…');
+  const outcome = await follow(result.data.sha, (etat) => {
+    if (etat === 'file') setStatusOf(regenerateStatus, 'progress', 'En attente de la fin d’une autre publication, puis régénération…');
+    if (etat === 'en-cours') setStatusOf(regenerateStatus, 'progress', 'Régénération en cours : tous les plannings sont relus…');
+  });
+  done();
+  if (outcome.etat === 'publie') {
+    setStatusOf(regenerateStatus, 'success', 'Calendriers régénérés. Les abonnements se mettent à jour d’eux-mêmes ; un agenda téléchargé doit être téléchargé à nouveau. ', link('./', 'Voir les plannings'));
+  } else if (outcome.etat === 'echec') {
+    setStatusOf(regenerateStatus, 'error', 'La régénération a signalé un problème sur au moins un planning (les autres sont à jour). Prévenez la personne qui gère l’outil (', link(outcome.lien, 'détail de l’erreur'), ').');
+  } else {
+    setStatusOf(regenerateStatus, 'warning', 'La régénération est demandée, mais n’est pas encore terminée. Revenez sur la page des plannings dans quelques minutes.');
   }
 });
 
