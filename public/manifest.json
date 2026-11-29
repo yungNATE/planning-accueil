@@ -1,6 +1,39 @@
 {
-  "updatedAt": "2026-11-26T10:38:21.982Z",
+  "updatedAt": "2026-11-29T17:44:33.482Z",
   "months": [
+    {
+      "month": "2026-12",
+      "label": "décembre 2026",
+      "title": "2026-12 PLANNING DECEMBRE 26 COULEUR",
+      "source": "2026-12 PLANNING DECEMBRE 26 COULEUR.xlsx",
+      "processedAt": "2026-11-29T17:44:33.482Z",
+      "start": "2026-11-30",
+      "end": "2027-01-03",
+      "dayCount": 35,
+      "slotCount": 68,
+      "excel": "excel/2026-12.xlsx",
+      "excelName": "2026-12 PLANNING DECEMBRE 26 COULEUR.xlsx",
+      "employees": [
+        {
+          "name": "Nathan",
+          "slug": "nathan",
+          "slotCount": 23,
+          "file": "ics/2026-12/nathan.ics"
+        },
+        {
+          "name": "Sylvain",
+          "slug": "sylvain",
+          "slotCount": 22,
+          "file": "ics/2026-12/sylvain.ics"
+        },
+        {
+          "name": "Tom",
+          "slug": "tom",
+          "slotCount": 23,
+          "file": "ics/2026-12/tom.ics"
+        }
+      ]
+    },
     {
       "month": "2026-10",
       "label": "octobre 2026",
@@ -52,19 +85,19 @@
       "name": "Nathan",
       "slug": "nathan",
       "file": "ics/nathan.ics",
-      "slotCount": 25
+      "slotCount": 48
     },
     {
       "name": "Sylvain",
       "slug": "sylvain",
       "file": "ics/sylvain.ics",
-      "slotCount": 24
+      "slotCount": 46
     },
     {
       "name": "Tom",
       "slug": "tom",
       "file": "ics/tom.ics",
-      "slotCount": 24
+      "slotCount": 47
     }
   ]
 }

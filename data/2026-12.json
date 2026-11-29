@@ -1,0 +1,1008 @@
+{
+  "version": 1,
+  "month": "2026-12",
+  "label": "décembre 2026",
+  "title": "2026-12 PLANNING DECEMBRE 26 COULEUR",
+  "source": "2026-12 PLANNING DECEMBRE 26 COULEUR.xlsx",
+  "sheet": "Feuil1",
+  "processedAt": "2026-11-29T17:44:33.482Z",
+  "start": "2026-11-30",
+  "end": "2027-01-03",
+  "days": [
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09",
+    "2026-12-10",
+    "2026-12-11",
+    "2026-12-12",
+    "2026-12-13",
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18",
+    "2026-12-19",
+    "2026-12-20",
+    "2026-12-21",
+    "2026-12-22",
+    "2026-12-23",
+    "2026-12-24",
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-02",
+    "2027-01-03"
+  ],
+  "employees": [
+    {
+      "name": "Nathan",
+      "key": "NATHAN",
+      "slug": "nathan",
+      "slotCount": 23,
+      "days": {
+        "2026-11-30": {
+          "raw": "15H40-23H10",
+          "cell": "C11",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-01": {
+          "raw": "15H40-23H10",
+          "cell": "D11",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-02": {
+          "raw": "RH",
+          "cell": "E11",
+          "slots": []
+        },
+        "2026-12-03": {
+          "raw": "RH",
+          "cell": "F11",
+          "slots": []
+        },
+        "2026-12-04": {
+          "raw": "13H05-18H10",
+          "cell": "G11",
+          "slots": [
+            {
+              "start": "13:05",
+              "end": "18:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-05": {
+          "raw": "15H-22H10",
+          "cell": "H11",
+          "slots": [
+            {
+              "start": "15:00",
+              "end": "22:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-06": {
+          "raw": "15H-22H10",
+          "cell": "I11",
+          "slots": [
+            {
+              "start": "15:00",
+              "end": "22:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-07": {
+          "raw": "15H40-23H10",
+          "cell": "J11",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-08": {
+          "raw": "RH",
+          "cell": "K11",
+          "slots": []
+        },
+        "2026-12-09": {
+          "raw": "13H05-18H10",
+          "cell": "L11",
+          "slots": [
+            {
+              "start": "13:05",
+              "end": "18:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-10": {
+          "raw": "8H-15H40",
+          "cell": "M11",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-11": {
+          "raw": "8H-15H40",
+          "cell": "N11",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-12": {
+          "raw": "15H-22H10",
+          "cell": "O11",
+          "slots": [
+            {
+              "start": "15:00",
+              "end": "22:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-13": {
+          "raw": "RH",
+          "cell": "P11",
+          "slots": []
+        },
+        "2026-12-14": {
+          "raw": "RH",
+          "cell": "C23",
+          "slots": []
+        },
+        "2026-12-15": {
+          "raw": "15H40-23H10",
+          "cell": "D23",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-16": {
+          "raw": "15H40-23H10",
+          "cell": "E23",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-17": {
+          "raw": "13H05-18H10",
+          "cell": "F23",
+          "slots": [
+            {
+              "start": "13:05",
+              "end": "18:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-18": {
+          "raw": "RH",
+          "cell": "G23",
+          "slots": []
+        },
+        "2026-12-19": {
+          "raw": "7H50-15H00",
+          "cell": "H23",
+          "slots": [
+            {
+              "start": "07:50",
+              "end": "15:00",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-20": {
+          "raw": "7H50-15H00",
+          "cell": "I23",
+          "slots": [
+            {
+              "start": "07:50",
+              "end": "15:00",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-21": {
+          "raw": "8H-15H40",
+          "cell": "J23",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-22": {
+          "raw": "8H-15H40",
+          "cell": "K23",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-23": {
+          "raw": "8H-15H40",
+          "cell": "L23",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-24": {
+          "raw": "RH",
+          "cell": "M23",
+          "slots": []
+        },
+        "2026-12-25": {
+          "raw": "RH",
+          "cell": "N23",
+          "slots": []
+        },
+        "2026-12-26": {
+          "raw": "RH",
+          "cell": "O23",
+          "slots": []
+        },
+        "2026-12-27": {
+          "raw": "15H-22H10",
+          "cell": "P23",
+          "slots": [
+            {
+              "start": "15:00",
+              "end": "22:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-28": {
+          "raw": "RH",
+          "cell": "C34",
+          "slots": []
+        },
+        "2026-12-29": {
+          "raw": "13H05-18H10",
+          "cell": "D34",
+          "slots": [
+            {
+              "start": "13:05",
+              "end": "18:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-30": {
+          "raw": "RH",
+          "cell": "E34",
+          "slots": []
+        },
+        "2026-12-31": {
+          "raw": "ouverture",
+          "cell": "F34",
+          "slots": []
+        },
+        "2027-01-01": {
+          "raw": "10H-18H",
+          "cell": "G34",
+          "slots": [
+            {
+              "start": "10:00",
+              "end": "18:00",
+              "overnight": false
+            }
+          ]
+        },
+        "2027-01-02": {
+          "raw": "15H-22H10",
+          "cell": "H34",
+          "slots": [
+            {
+              "start": "15:00",
+              "end": "22:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2027-01-03": {
+          "raw": "15H-22H10",
+          "cell": "I34",
+          "slots": [
+            {
+              "start": "15:00",
+              "end": "22:10",
+              "overnight": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Sylvain",
+      "key": "SYLVAIN",
+      "slug": "sylvain",
+      "slotCount": 22,
+      "days": {
+        "2026-11-30": {
+          "raw": "8H-15H40",
+          "cell": "C7",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-01": {
+          "raw": "8H-15H40",
+          "cell": "D7",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-02": {
+          "raw": "15H40-23H10",
+          "cell": "E7",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-03": {
+          "raw": "15H40-23H10",
+          "cell": "F7",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-04": {
+          "raw": "18H-23H10",
+          "cell": "G7",
+          "slots": [
+            {
+              "start": "18:00",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-05": {
+          "raw": "RH",
+          "cell": "H7",
+          "slots": []
+        },
+        "2026-12-06": {
+          "raw": "RH",
+          "cell": "I7",
+          "slots": []
+        },
+        "2026-12-07": {
+          "raw": "8H-15H40",
+          "cell": "J7",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-08": {
+          "raw": "15H40-23H10",
+          "cell": "K7",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-09": {
+          "raw": "18H-23H10",
+          "cell": "L7",
+          "slots": [
+            {
+              "start": "18:00",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-10": {
+          "raw": "RH",
+          "cell": "M7",
+          "slots": []
+        },
+        "2026-12-11": {
+          "raw": "15H40-23H10",
+          "cell": "N7",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-12": {
+          "raw": "RH",
+          "cell": "O7",
+          "slots": []
+        },
+        "2026-12-13": {
+          "raw": "7H50-15H00",
+          "cell": "P7",
+          "slots": [
+            {
+              "start": "07:50",
+              "end": "15:00",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-14": {
+          "raw": "8H-15H40",
+          "cell": "C19",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-15": {
+          "raw": "8H-15H40",
+          "cell": "D19",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-16": {
+          "raw": "8H-15H40",
+          "cell": "E19",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-17": {
+          "raw": "8H-13H05",
+          "cell": "F19",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "13:05",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-18": {
+          "raw": "8H-15H40",
+          "cell": "G19",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-19": {
+          "raw": "RH",
+          "cell": "H19",
+          "slots": []
+        },
+        "2026-12-20": {
+          "raw": "RH",
+          "cell": "I19",
+          "slots": []
+        },
+        "2026-12-21": {
+          "raw": "RH",
+          "cell": "J19",
+          "slots": []
+        },
+        "2026-12-22": {
+          "raw": "RH",
+          "cell": "K19",
+          "slots": []
+        },
+        "2026-12-23": {
+          "raw": "15H40-23H10",
+          "cell": "L19",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-24": {
+          "raw": "fermeture",
+          "cell": "M19",
+          "slots": []
+        },
+        "2026-12-25": {
+          "raw": "RH",
+          "cell": "N19",
+          "slots": []
+        },
+        "2026-12-26": {
+          "raw": "7H50-15H00",
+          "cell": "O19",
+          "slots": [
+            {
+              "start": "07:50",
+              "end": "15:00",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-27": {
+          "raw": "7H50-15H00",
+          "cell": "P19",
+          "slots": [
+            {
+              "start": "07:50",
+              "end": "15:00",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-28": {
+          "raw": "8H-15H40",
+          "cell": "C30",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-29": {
+          "raw": "8H-13H05",
+          "cell": "D30",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "13:05",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-30": {
+          "raw": "15H40-23H10",
+          "cell": "E30",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-31": {
+          "raw": "fermeture",
+          "cell": "F30",
+          "slots": []
+        },
+        "2027-01-01": {
+          "raw": "RH",
+          "cell": "G30",
+          "slots": []
+        },
+        "2027-01-02": {
+          "raw": "15H-22H10",
+          "cell": "H30",
+          "slots": [
+            {
+              "start": "15:00",
+              "end": "22:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2027-01-03": {
+          "raw": "RH",
+          "cell": "I30",
+          "slots": []
+        }
+      }
+    },
+    {
+      "name": "Tom",
+      "key": "TOM",
+      "slug": "tom",
+      "slotCount": 23,
+      "days": {
+        "2026-11-30": {
+          "raw": "RH",
+          "cell": "C9",
+          "slots": []
+        },
+        "2026-12-01": {
+          "raw": "RH",
+          "cell": "D9",
+          "slots": []
+        },
+        "2026-12-02": {
+          "raw": "8H-15H40",
+          "cell": "E9",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-03": {
+          "raw": "8H-15H40",
+          "cell": "F9",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-04": {
+          "raw": "8H-13H05",
+          "cell": "G9",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "13:05",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-05": {
+          "raw": "7H50-15H00",
+          "cell": "H9",
+          "slots": [
+            {
+              "start": "07:50",
+              "end": "15:00",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-06": {
+          "raw": "7H50-15H00",
+          "cell": "I9",
+          "slots": [
+            {
+              "start": "07:50",
+              "end": "15:00",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-07": {
+          "raw": "RH",
+          "cell": "J9",
+          "slots": []
+        },
+        "2026-12-08": {
+          "raw": "8H-15H40",
+          "cell": "K9",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-09": {
+          "raw": "8H-13H05",
+          "cell": "L9",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "13:05",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-10": {
+          "raw": "15H40-23H10",
+          "cell": "M9",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-11": {
+          "raw": "RH",
+          "cell": "N9",
+          "slots": []
+        },
+        "2026-12-12": {
+          "raw": "7H50-15H00",
+          "cell": "O9",
+          "slots": [
+            {
+              "start": "07:50",
+              "end": "15:00",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-13": {
+          "raw": "15H-22H10",
+          "cell": "P9",
+          "slots": [
+            {
+              "start": "15:00",
+              "end": "22:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-14": {
+          "raw": "15H40-23H10",
+          "cell": "C21",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-15": {
+          "raw": "RH",
+          "cell": "D21",
+          "slots": []
+        },
+        "2026-12-16": {
+          "raw": "RH",
+          "cell": "E21",
+          "slots": []
+        },
+        "2026-12-17": {
+          "raw": "18H-23H10",
+          "cell": "F21",
+          "slots": [
+            {
+              "start": "18:00",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-18": {
+          "raw": "15H40-23H10",
+          "cell": "G21",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-19": {
+          "raw": "15H-22H10",
+          "cell": "H21",
+          "slots": [
+            {
+              "start": "15:00",
+              "end": "22:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-20": {
+          "raw": "15H-22H10",
+          "cell": "I21",
+          "slots": [
+            {
+              "start": "15:00",
+              "end": "22:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-21": {
+          "raw": "15H40-23H10",
+          "cell": "J21",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-22": {
+          "raw": "15H40-23H10",
+          "cell": "K21",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-23": {
+          "raw": "RH",
+          "cell": "L21",
+          "slots": []
+        },
+        "2026-12-24": {
+          "raw": "ouverture",
+          "cell": "M21",
+          "slots": []
+        },
+        "2026-12-25": {
+          "raw": "10H-18H",
+          "cell": "N21",
+          "slots": [
+            {
+              "start": "10:00",
+              "end": "18:00",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-26": {
+          "raw": "15H-22H10",
+          "cell": "O21",
+          "slots": [
+            {
+              "start": "15:00",
+              "end": "22:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-27": {
+          "raw": "RH",
+          "cell": "P21",
+          "slots": []
+        },
+        "2026-12-28": {
+          "raw": "15H40-23H10",
+          "cell": "C32",
+          "slots": [
+            {
+              "start": "15:40",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-29": {
+          "raw": "18H-23H10",
+          "cell": "D32",
+          "slots": [
+            {
+              "start": "18:00",
+              "end": "23:10",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-30": {
+          "raw": "8H-15H40",
+          "cell": "E32",
+          "slots": [
+            {
+              "start": "08:00",
+              "end": "15:40",
+              "overnight": false
+            }
+          ]
+        },
+        "2026-12-31": {
+          "raw": "RH",
+          "cell": "F32",
+          "slots": []
+        },
+        "2027-01-01": {
+          "raw": "RH",
+          "cell": "G32",
+          "slots": []
+        },
+        "2027-01-02": {
+          "raw": "RH",
+          "cell": "H32",
+          "slots": []
+        },
+        "2027-01-03": {
+          "raw": "7H50-15H00",
+          "cell": "I32",
+          "slots": [
+            {
+              "start": "07:50",
+              "end": "15:00",
+              "overnight": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "warnings": []
+}

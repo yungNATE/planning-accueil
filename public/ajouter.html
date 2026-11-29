@@ -13,7 +13,7 @@
   <script type="module" src="assets/upload.js"></script>
 </head>
 <body>
-  <main class="page" data-upload data-service="https://planning-accueil-depot.netlify.app" data-repo="yungNATE/planning-accueil" data-published="[&quot;2026-10&quot;]" data-aliases="{}" data-known="[&quot;Louna&quot;,&quot;Nathan&quot;,&quot;Sylvain&quot;,&quot;Tom&quot;]">
+  <main class="page" data-upload data-service="https://planning-accueil-depot.netlify.app" data-repo="yungNATE/planning-accueil" data-published="[&quot;2026-12&quot;,&quot;2026-10&quot;]" data-aliases="{}" data-known="[&quot;Nathan&quot;,&quot;Sylvain&quot;,&quot;Tom&quot;,&quot;Louna&quot;]">
     <p class="back"><a href="./">Retour aux plannings</a></p>
     <header class="intro">
       <h1>Ajouter ou supprimer un planning</h1>
@@ -60,6 +60,10 @@
       <h2 id="titre-suppression">Supprimer un mois publié</h2>
       <p>Retire du site le planning du mois : son fichier Excel, les agendas du mois et ses jours dans les abonnements. Les agendas déjà téléchargés par chacun ne sont pas modifiés.</p>
       <ul class="delete-list" role="list" data-delete-list>
+        <li class="delete-item" data-month="2026-12">
+          <span class="delete-item__name">Décembre 2026</span>
+          <button type="button" class="button-danger" data-delete="2026-12">Supprimer<span class="visually-hidden"> le planning de décembre 2026</span></button>
+        </li>
         <li class="delete-item" data-month="2026-10">
           <span class="delete-item__name">Octobre 2026</span>
           <button type="button" class="button-danger" data-delete="2026-10">Supprimer<span class="visually-hidden"> le planning d’octobre 2026</span></button>
