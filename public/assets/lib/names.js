@@ -87,6 +87,80 @@ export function levenshtein(a, b) {
 }
 
 /**
+ * Deux clés de noms (voir nameKey) qui désignent peut-être la même personne :
+ * faute de frappe (« SYVAIN » / « SYLVAIN », « LUNA » / « LOUNA »), nom abrégé ou complété
+ * (« SYL » / « SYLVAIN », « SYLVAIN » / « SYLVAIN D », « SYLVAIN D » / « SYLVAIN DUPONT »).
+ * Deux homonymes distingués par leur initiale (« THOMAS B » / « THOMAS L ») ne sont pas rapprochés.
+ * @param {string} a
+ * @param {string} b
+ */
+export function closeNames(a, b) {
+  /** @param {string} k */
+  const words = (k) => k.replace(/\./g, ' ').replace(/\s+/g, ' ').trim();
+  a = words(a ?? '');
+  b = words(b ?? '');
+  if (!a || !b || a === b) return false;
+  const wa = a.split(' ');
+  const wb = b.split(' ');
+  // Homonymes distingués volontairement : mêmes mots sauf des initiales différentes
+  const initialsOnly = wa.length === wb.length && wa.length > 1
+    && wa.every((w, i) => w === wb[i] || (w.length === 1 && wb[i].length === 1));
+  if (initialsOnly) return false;
+  const shortest = Math.min(a.length, b.length);
+  const distance = levenshtein(a, b);
+  if (distance === 1 && shortest >= 4) return true;
+  if (distance === 2 && shortest >= 7) return true;
+  // Chaque mot du nom court commence le mot correspondant du nom long
+  /** @param {string[]} x @param {string[]} y */
+  const starts = (x, y) => x.length <= y.length && x[0].length >= 3 && x.every((w, i) => y[i].startsWith(w));
+  return starts(wa, wb) || starts(wb, wa);
+}
+
+/**
+ * @typedef {{ key: string, name: string, slotCount: number, dates: string[] }} FoundName  personne lue, sans rapprochement
+ * @typedef {{ key: string, name: string }} OtherName  personne déjà publiée ou lue dans un autre fichier
+ * @typedef {{ id: string, key: string, target: string, scope: 'fichier' | 'autre' }} NameSuggestion
+ *   key : nom douteux ; target : nom auquel il ressemble ; scope : target est dans ce fichier, ou ailleurs
+ */
+
+/**
+ * Noms proches à faire vérifier avant publication. Deux noms qui ont chacun une ligne la même semaine
+ * sont deux personnes : ils ne sont pas proposés.
+ * @param {FoundName[]} found personnes de ce fichier
+ * @param {OtherName[]} others personnes des plannings publiés et des autres fichiers envoyés
+ * @returns {NameSuggestion[]}
+ */
+export function nameSuggestions(found, others = []) {
+  const otherKeys = new Set(others.map((o) => o.key));
+  const foundKeys = new Set(found.map((f) => f.key));
+  /** @type {NameSuggestion[]} */
+  const list = [];
+  // Dans le fichier : le nom retenu est celui déjà connu, sinon celui qui a le plus de créneaux
+  for (let i = 0; i < found.length; i++) {
+    for (let j = i + 1; j < found.length; j++) {
+      const [a, b] = [found[i], found[j]];
+      if (!closeNames(a.key, b.key)) continue;
+      const dates = new Set(a.dates);
+      if (b.dates.some((d) => dates.has(d))) continue;
+      const rank = (/** @type {FoundName} */ f) => [Number(otherKeys.has(f.key)), f.slotCount, -f.key.length];
+      const [ra, rb] = [rank(a), rank(b)];
+      const aFirst = ra[0] - rb[0] || ra[1] - rb[1] || ra[2] - rb[2] || b.key.localeCompare(a.key);
+      const [keep, doubt] = aFirst >= 0 ? [a, b] : [b, a];
+      list.push({ id: `${doubt.key}>${keep.key}`, key: doubt.key, target: keep.key, scope: 'fichier' });
+    }
+  }
+  // Nom nouveau qui ressemble à une personne déjà publiée (ou d'un autre fichier) absente de ce fichier
+  for (const f of found) {
+    if (otherKeys.has(f.key)) continue;
+    for (const o of others) {
+      if (foundKeys.has(o.key) || !closeNames(f.key, o.key)) continue;
+      list.push({ id: `${f.key}>${o.key}`, key: f.key, target: o.key, scope: 'autre' });
+    }
+  }
+  return list;
+}
+
+/**
  * Prépare la table d'alias (clés et valeurs normalisées).
  * @param {Record<string, string>} aliases
  */
