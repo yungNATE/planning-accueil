@@ -395,7 +395,7 @@ export function runProcess(options) {
       const events = employeeEvents(employee, { title: settings.titre, location: settings.lieu, source: d.source, stamp: d.processedAt });
       writeFileSync(
         path.join(monthDir, `${employee.slug}.ics`),
-        buildCalendar({ name: `${settings.titre} – ${employee.name} – ${capitalize(d.label ?? monthLabel(d.month))}`, events }),
+        buildCalendar({ name: `${settings.titre} – ${employee.name} – ${capitalize(d.label ?? monthLabel(d.month))}`, events, color: settings.couleur }),
       );
     }
   }
@@ -434,7 +434,7 @@ export function runProcess(options) {
   const subscriptions = [];
   for (const [slug, person] of [...people.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name, 'fr'))) {
     if (!person.events.length) continue;
-    writeFileSync(path.join(icsDir, `${slug}.ics`), buildCalendar({ name: `${settings.titre} – ${person.name}`, events: person.events, subscription: true }));
+    writeFileSync(path.join(icsDir, `${slug}.ics`), buildCalendar({ name: `${settings.titre} – ${person.name}`, events: person.events, subscription: true, color: settings.couleur }));
     subscriptions.push({ name: person.name, slug, file: `ics/${slug}.ics`, slotCount: person.events.length });
   }
 

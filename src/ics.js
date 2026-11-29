@@ -117,10 +117,46 @@ export function employeeEvents(employee, options) {
 }
 
 /**
- * Construit le texte d'un fichier .ics.
- * @param {{ name: string, events: CalendarEvent[], subscription?: boolean }} calendar
+ * Couleurs proposées (noms CSS, seuls admis par la propriété COLOR de la RFC 7986) et leur code,
+ * pour la propriété d'Apple qui attend un code hexadécimal.
  */
-export function buildCalendar({ name, events, subscription = false }) {
+export const CALENDAR_COLORS = {
+  red: '#FF0000', crimson: '#DC143C', firebrick: '#B22222', tomato: '#FF6347', orangered: '#FF4500',
+  orange: '#FFA500', darkorange: '#FF8C00', gold: '#FFD700', yellow: '#FFFF00', olive: '#808000',
+  green: '#008000', forestgreen: '#228B22', seagreen: '#2E8B57', limegreen: '#32CD32', teal: '#008080',
+  darkcyan: '#008B8B', turquoise: '#40E0D0', darkturquoise: '#00CED1', steelblue: '#4682B4', dodgerblue: '#1E90FF',
+  royalblue: '#4169E1', blue: '#0000FF', navy: '#000080', slateblue: '#6A5ACD', purple: '#800080',
+  darkviolet: '#9400D3', mediumorchid: '#BA55D3', magenta: '#FF00FF', deeppink: '#FF1493', hotpink: '#FF69B4',
+  brown: '#A52A2A', chocolate: '#D2691E', sienna: '#A0522D', gray: '#808080', slategray: '#708090', black: '#000000',
+};
+
+/**
+ * Couleur des réglages → nom CSS et code. Accepte un nom de la liste ou un code « #RRGGBB »
+ * (le nom retenu est alors la couleur de la liste la plus proche). null si absente ou invalide.
+ * @param {unknown} value
+ * @returns {{ name: string, hex: string } | null}
+ */
+export function calendarColor(value) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const v = value.trim().toLowerCase();
+  if (v in CALENDAR_COLORS) return { name: v, hex: CALENDAR_COLORS[/** @type {keyof typeof CALENDAR_COLORS} */ (v)] };
+  if (!/^#[0-9a-f]{6}$/.test(v)) return null;
+  const rgb = (/** @type {string} */ h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [r, g, b] = rgb(v);
+  const nearest = Object.entries(CALENDAR_COLORS)
+    .map(([name, hex]) => { const [r2, g2, b2] = rgb(hex.toLowerCase()); return { name, d: (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2 }; })
+    .sort((a, b2) => a.d - b2.d)[0];
+  return { name: nearest.name, hex: v.toUpperCase() };
+}
+
+/**
+ * Construit le texte d'un fichier .ics.
+ * color : couleur proposée à l'application d'agenda (voir calendarColor). Beaucoup d'applications l'ignorent
+ * (Google Agenda, Agenda Samsung) : la couleur s'y choisit sur l'appareil, une fois pour tout l'agenda.
+ * @param {{ name: string, events: CalendarEvent[], subscription?: boolean, color?: unknown }} calendar
+ */
+export function buildCalendar({ name, events, subscription = false, color = null }) {
+  const tint = calendarColor(color);
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -131,6 +167,7 @@ export function buildCalendar({ name, events, subscription = false }) {
     `NAME:${escapeText(name)}`,
     `X-WR-TIMEZONE:${TZID}`,
   ];
+  if (tint) lines.push(`COLOR:${tint.name}`, `X-APPLE-CALENDAR-COLOR:${tint.hex}`);
   if (subscription) lines.push('REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H');
   lines.push(...VTIMEZONE_PARIS);
 
@@ -147,6 +184,7 @@ export function buildCalendar({ name, events, subscription = false }) {
     );
     if (ev.description) lines.push(`DESCRIPTION:${escapeText(ev.description)}`);
     if (ev.location) lines.push(`LOCATION:${escapeText(ev.location)}`);
+    if (tint) lines.push(`COLOR:${tint.name}`);
     lines.push('TRANSP:OPAQUE', 'END:VEVENT');
   }
   lines.push('END:VCALENDAR');

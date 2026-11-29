@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import ICAL from 'ical.js';
 import { parsePlanning } from '../src/parse-planning.js';
-import { buildCalendar, employeeEvents, escapeText, foldLine } from '../src/ics.js';
+import { buildCalendar, calendarColor, employeeEvents, escapeText, foldLine } from '../src/ics.js';
 import { readOctober } from './helpers.js';
 
 const planning = parsePlanning(readOctober(), { source: 'PLANNING_OCTOBRE_26.xlsx' });
@@ -85,4 +85,20 @@ test('créneau de nuit et créneau finissant à 24h', () => {
   assert.equal(utc(b.startDate), '2026-03-28T21:00:00.000Z');
   assert.equal(utc(b.endDate), '2026-03-29T04:00:00.000Z');
   assert.equal(b.uid, '20260328-test-2@planning-accueil');
+});
+
+test('couleur proposée : agenda et créneaux, nom CSS (RFC 7986) et code pour Apple ; rien si absente', () => {
+  const [{ employee }] = calendars;
+  const events = employeeEvents(employee, { title: 'Accueil', source: planning.source, stamp });
+  const text = buildCalendar({ name: 'Accueil', events, subscription: true, color: 'teal' });
+  const head = text.slice(0, text.indexOf('BEGIN:VTIMEZONE'));
+  assert.match(head, /\r\nCOLOR:teal\r\nX-APPLE-CALENDAR-COLOR:#008080\r\n/);
+  assert.equal(text.match(/\r\nCOLOR:teal\r\n/g).length, events.length + 1, 'une fois pour l’agenda, une fois par créneau');
+  assert.equal(parseCalendar(text).length, events.length, 'toujours lisible par ical.js');
+  assert.doesNotMatch(buildCalendar({ name: 'Accueil', events }), /COLOR/);
+  assert.doesNotMatch(buildCalendar({ name: 'Accueil', events, color: 'pas une couleur' }), /COLOR/);
+  // Code hexadécimal : gardé pour Apple, couleur nommée la plus proche pour COLOR
+  assert.deepEqual(calendarColor('#0F5C5A'), { name: 'teal', hex: '#0F5C5A' });
+  assert.deepEqual(calendarColor(' Crimson '), { name: 'crimson', hex: '#DC143C' });
+  assert.equal(calendarColor('#12'), null);
 });
