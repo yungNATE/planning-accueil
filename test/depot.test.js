@@ -2,7 +2,8 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import handler, { config, storedName } from '../depot/netlify/functions/depot.mts';
+import { createHash } from 'node:crypto';
+import handler, { config, reviewedNames, storedName } from '../depot/netlify/functions/depot.mts';
 import { OCTOBER } from './helpers.js';
 
 const SERVICE = 'https://planning-accueil-depot.netlify.app';
@@ -32,6 +33,32 @@ beforeEach(() => {
 });
 
 afterEach(() => { globalThis.fetch = realFetch; });
+
+/**
+ * GitHub simulé pour un dépôt (API Git Data) : tête de branche, blobs, arbre, commit, déplacement de la branche.
+ * @param {{ refMoves?: number[] }} [options] codes renvoyés successivement à la mise à jour de la branche
+ */
+function gitApi({ refMoves = [200] } = {}) {
+  let moves = 0;
+  let heads = 0;
+  return (url, init) => {
+    const method = init.method ?? 'GET';
+    if (method === 'GET' && /\/git\/ref\/heads\/main$/.test(url)) {
+      heads += 1;
+      return Response.json({ object: { sha: `${heads}`.repeat(40) } });
+    }
+    if (method === 'GET' && /\/git\/commits\//.test(url)) return Response.json({ tree: { sha: 'arbre-actuel' } });
+    if (method === 'POST' && url.endsWith('/git/blobs')) return Response.json({ sha: 'blob-excel' }, { status: 201 });
+    if (method === 'POST' && url.endsWith('/git/trees')) return Response.json({ sha: 'nouvel-arbre' }, { status: 201 });
+    if (method === 'POST' && url.endsWith('/git/commits')) return Response.json({ sha: 'a'.repeat(40) }, { status: 201 });
+    if (method === 'PATCH' && url.endsWith('/git/refs/heads/main')) {
+      const status = refMoves[Math.min(moves++, refMoves.length - 1)];
+      return status === 200 ? Response.json({ object: { sha: 'a'.repeat(40) } }) : Response.json({ message: 'Update is not a fast forward' }, { status });
+    }
+    return Response.json({ message: 'Not Found' }, { status: 404 });
+  };
+}
+const callTo = (method, end) => calls.filter((c) => c.method === method && c.url.endsWith(end));
 
 /** @param {string} route @param {object} body */
 const post = (route, body, origin = 'https://yungnate.github.io') => handler(new Request(`${SERVICE}/api/${route}`, {
@@ -66,31 +93,52 @@ test('service non configuré : message explicite', async () => {
   assert.equal((await res.json()).erreur, 'configuration');
 });
 
-test('dépôt d’un nouveau fichier : enregistré dans plannings/ avec la clé du service', async () => {
-  github = (url, init) => {
-    if (init.method === 'PUT') return Response.json({ commit: { sha: 'a'.repeat(40) } }, { status: 201 });
-    return Response.json({ message: 'Not Found' }, { status: 404 });
-  };
+test('dépôt d’un fichier : un commit sur main avec la clé du service', async () => {
+  github = gitApi();
   const res = await post('deposer', {
     motDePasse: 'Jardin Lune 42', nom: 'PLANNING NOVEMBRE 26.xlsx', contenu: xlsx.toString('base64'), mois: 'novembre 2026',
   });
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { sha: 'a'.repeat(40), fichier: 'PLANNING NOVEMBRE 26.xlsx' });
-  const put = calls.find((c) => c.method === 'PUT');
-  assert.equal(put.url, 'https://api.github.com/repos/yungNATE/planning-accueil/contents/plannings/PLANNING%20NOVEMBRE%2026.xlsx');
-  assert.equal(put.auth, 'Bearer github_pat_service');
-  assert.equal(put.body.message, 'Planning novembre 2026 déposé depuis le site');
-  assert.equal(put.body.branch, 'main');
-  assert.equal(put.body.sha, undefined);
-  assert.ok(Buffer.from(put.body.content, 'base64').equals(xlsx));
+  assert.ok(calls.every((c) => c.url.startsWith('https://api.github.com/repos/yungNATE/planning-accueil/git/') && c.auth === 'Bearer github_pat_service'));
+  const [blob] = callTo('POST', '/git/blobs');
+  assert.equal(blob.body.encoding, 'base64');
+  assert.ok(Buffer.from(blob.body.content, 'base64').equals(xlsx));
+  const [tree] = callTo('POST', '/git/trees');
+  assert.equal(tree.body.base_tree, 'arbre-actuel');
+  assert.deepEqual(tree.body.tree, [{ path: 'plannings/PLANNING NOVEMBRE 26.xlsx', mode: '100644', type: 'blob', sha: 'blob-excel' }]);
+  const [commit] = callTo('POST', '/git/commits');
+  assert.equal(commit.body.message, 'Planning novembre 2026 déposé depuis le site');
+  assert.deepEqual(commit.body.parents, ['1'.repeat(40)]);
+  assert.deepEqual(callTo('PATCH', '/git/refs/heads/main')[0].body, { sha: 'a'.repeat(40), force: false });
 });
 
-test('remplacement d’un fichier existant : le sha actuel est transmis', async () => {
-  github = (url, init) => (init.method === 'PUT'
-    ? Response.json({ commit: { sha: 'b'.repeat(40) } }, { status: 200 })
-    : Response.json({ sha: 'ancien' }));
-  await post('deposer', { motDePasse: 'Jardin Lune 42', nom: 'PLANNING_OCTOBRE_26.xlsx', contenu: xlsx.toString('base64') });
-  assert.equal(calls.find((c) => c.method === 'PUT').body.sha, 'ancien');
+test('dépôt avec noms vérifiés : Excel et noms dans le même commit, avec l’empreinte du fichier', async () => {
+  github = gitApi();
+  const res = await post('deposer', {
+    motDePasse: 'Jardin Lune 42', nom: 'PLANNING NOVEMBRE 26.xlsx', contenu: xlsx.toString('base64'), mois: 'novembre 2026', moisCles: ['2026-11'],
+    noms: { Sylvain: 'Sylvain', Syvain: ' Sylvain ', Tom: 'Thomas' },
+  });
+  assert.equal(res.status, 200);
+  const [tree] = callTo('POST', '/git/trees');
+  assert.deepEqual(tree.body.tree.map((f) => f.path), ['plannings/2026-11 PLANNING NOVEMBRE 26.xlsx', 'plannings/2026-11 PLANNING NOVEMBRE 26.xlsx.noms.json']);
+  const sidecar = JSON.parse(tree.body.tree[1].content);
+  assert.equal(sidecar.fichier, '2026-11 PLANNING NOVEMBRE 26.xlsx');
+  assert.equal(sidecar.empreinte, `sha256:${createHash('sha256').update(xlsx).digest('hex')}`);
+  assert.deepEqual(sidecar.noms, { Sylvain: 'Sylvain', Syvain: 'Sylvain', Tom: 'Thomas' });
+  assert.equal(callTo('POST', '/git/commits')[0].body.message, 'Planning novembre 2026 déposé depuis le site (noms vérifiés)');
+});
+
+test('noms vérifiés invalides : refusés avant tout envoi à GitHub', async () => {
+  const base = { motDePasse: 'Jardin Lune 42', nom: 'planning.xlsx', contenu: xlsx.toString('base64') };
+  for (const noms of [['Tom'], 'Tom', { Tom: 3 }, { Tom: '' }, { '': 'Tom' }, { Tom: 'x'.repeat(81) }, Object.fromEntries(Array.from({ length: 301 }, (_, i) => [`N${i}`, 'Tom']))]) {
+    const res = await post('deposer', { ...base, noms });
+    assert.equal(res.status, 400, JSON.stringify(noms).slice(0, 40));
+    assert.equal((await res.json()).erreur, 'noms');
+  }
+  assert.equal(calls.length, 0);
+  assert.deepEqual(reviewedNames(JSON.parse('{"__proto__": "Tom", "Léa\\u0000": "Léa\\u200b  B."}')), JSON.parse('{"__proto__": "Tom", "Léa": "Léa B."}'));
+  assert.equal(reviewedNames(undefined), undefined);
 });
 
 test('fichiers refusés avant tout envoi à GitHub', async () => {
@@ -149,12 +197,12 @@ test('noms de fichiers : préfixe du mois, caractères spéciaux, chemins, forma
 });
 
 test('dépôt : nom préfixé par le mois, ancien format .xls accepté', async () => {
-  github = (url, init) => (init.method === 'PUT' ? Response.json({ commit: { sha: 'a'.repeat(40) } }, { status: 201 }) : Response.json({}, { status: 404 }));
+  github = gitApi();
   const ole = Buffer.concat([Buffer.from('d0cf11e0a1b11ae1', 'hex'), Buffer.alloc(100)]);
   const res = await post('deposer', { motDePasse: 'Jardin Lune 42', nom: 'planning.xls', contenu: ole.toString('base64'), moisCles: ['2026-12'] });
   assert.equal(res.status, 200);
   assert.equal((await res.json()).fichier, '2026-12 planning.xls');
-  assert.match(calls.find((c) => c.method === 'PUT').url, /plannings\/2026-12%20planning\.xls$/);
+  assert.equal(callTo('POST', '/git/trees')[0].body.tree[0].path, 'plannings/2026-12 planning.xls');
 });
 
 test('mot de passe saisi avec des espaces autour : accepté', async () => {
@@ -169,17 +217,29 @@ test('plusieurs sites autorisés : l’origine de la requête est renvoyée si e
   assert.equal(other.headers.get('access-control-allow-origin'), 'https://yungnate.github.io');
 });
 
-test('dépôts simultanés du même fichier : nouvel essai automatique', async () => {
-  let puts = 0;
-  github = (url, init) => {
-    if (init.method !== 'PUT') return Response.json({ sha: `version-${puts}` });
-    puts += 1;
-    return puts === 1 ? Response.json({ message: 'conflict' }, { status: 409 }) : Response.json({ commit: { sha: 'f'.repeat(40) } });
-  };
+test('dépôts simultanés : la branche a avancé, le commit est refait sur la nouvelle tête', async () => {
+  github = gitApi({ refMoves: [422, 200] });
   const res = await post('deposer', { motDePasse: 'Jardin Lune 42', nom: 'planning.xlsx', contenu: xlsx.toString('base64') });
   assert.equal(res.status, 200);
-  assert.equal(puts, 2);
-  assert.equal(calls.filter((c) => c.method === 'PUT').at(-1).body.sha, 'version-1');
+  assert.equal(callTo('POST', '/git/blobs').length, 1, 'fichier envoyé une seule fois');
+  assert.deepEqual(callTo('POST', '/git/commits').map((c) => c.body.parents[0]), ['1'.repeat(40), '2'.repeat(40)]);
+});
+
+test('branche qui avance sans cesse : abandon après trois essais, message de conflit', async () => {
+  github = gitApi({ refMoves: [422] });
+  const res = await post('deposer', { motDePasse: 'Jardin Lune 42', nom: 'planning.xlsx', contenu: xlsx.toString('base64') });
+  assert.equal(res.status, 409);
+  assert.equal((await res.json()).erreur, 'conflit');
+  assert.equal(callTo('PATCH', '/git/refs/heads/main').length, 3);
+});
+
+test('droits GitHub insuffisants au dépôt : raison exacte jointe', async () => {
+  github = (url, init) => (init.method === 'POST'
+    ? Response.json({ message: 'Resource not accessible by personal access token' }, { status: 403 })
+    : gitApi()(url, init));
+  const body = await (await post('deposer', { motDePasse: 'Jardin Lune 42', nom: 'planning.xlsx', contenu: xlsx.toString('base64') })).json();
+  assert.equal(body.erreur, 'droits-github');
+  assert.equal(body.detail, 'envoi de plannings/planning.xlsx : GitHub 403 « Resource not accessible by personal access token »');
 });
 
 test('publication en file d’attente : état « file »', async () => {

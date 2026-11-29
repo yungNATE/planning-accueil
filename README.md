@@ -14,8 +14,20 @@ Sur la page, chacun choisit le mois, puis son nom, et récupère ses horaires da
 
 1. En bas de la page des plannings, cliquez sur **Ajouter un planning** (ou ouvrez https://yungnate.github.io/planning-accueil/ajouter.html).
 2. La première fois, saisissez le **mot de passe de dépôt** (l’indice affiché sous le champ se règle dans `config/settings.json`) et laissez « Mémoriser sur cet appareil » coché : il ne sera plus demandé.
-3. Choisissez un ou plusieurs fichiers. La page les vérifie aussitôt avec le même lecteur que la publication : mois, période, prénoms, nombre de créneaux, et les éventuels problèmes avec la case concernée.
-4. Cliquez sur **Publier**. La page suit la mise en ligne et confirme quand les mois sont publiés, en général en moins d’une minute.
+3. Choisissez un ou plusieurs fichiers. La page les vérifie aussitôt avec le même lecteur que la publication : mois, période, nombre de créneaux, et les éventuels problèmes avec la case concernée.
+4. **Vérifiez les noms** (voir ci-dessous).
+5. Cliquez sur **Publier**. La page suit la mise en ligne et confirme quand les mois sont publiés, en général en moins d’une minute.
+
+#### Vérifier les noms
+
+Chaque nom publié a son propre agenda : `Sylvain` et `Syvain` donneraient deux agendas. La page liste **tous les noms lus dans le fichier**, sans rien fusionner d’elle-même, avec pour chacun le nombre de créneaux et la période si la personne n’apparaît que certaines semaines.
+
+- **Noms qui se ressemblent** : faute de frappe (`Syvain` / `Sylvain`), nom abrégé ou complété (`Sylvain` / `Sylvain D.`), dans le fichier, avec les mois déjà publiés ou avec un autre fichier envoyé en même temps. Pour chaque paire, il faut répondre **Même personne** ou **Deux personnes différentes** avant de publier. La réponse vaut pour le même nom dans les autres fichiers envoyés. Deux noms présents la même semaine ne sont jamais proposés (ce sont deux personnes), ni deux homonymes distingués par l’initiale (`Thomas B.` / `Thomas L.`).
+- **Corriger un nom** : modifiez le champ « Nom publié » (`Luna` → `Luna B.`). Accents et majuscules sont gardés tels que saisis.
+- **Réunir deux noms** : « Même personne que » propose les autres noms du fichier, ceux des autres fichiers envoyés et les personnes des plannings déjà publiés. Choisir une personne déjà publiée garde **son agenda d’abonnement**. Une réunion qui créerait une boucle est désactivée ; une réunion impossible (deux personnes qui ont une ligne le même jour) est signalée et bloque la publication.
+- Sous chaque nom, la page indique ce qui sera fait (« Déjà publié les mois précédents », « Nouveau nom : un nouvel agenda sera créé », « Réuni avec… »), et en bas le résultat exact : les personnes publiées et les noms écrits dans le fichier pour chacune.
+
+Les noms vérifiés sont enregistrés à côté du fichier, dans le même dépôt : `plannings/<fichier>.noms.json` (« nom lu → nom publié », avec l’empreinte du fichier Excel). La publication les applique tels quels. Pour corriger des noms après coup, redéposez le fichier depuis la page, ou modifiez ce fichier sur GitHub : le mois est alors retraité.
 
 Un fichier qui contient une erreur n’est pas envoyé (les autres le sont) : la page indique quoi corriger dans Excel. Les fichiers envoyés depuis la page sont enregistrés avec le mois en tête de leur nom (`2026-12 PLANNING DECEMBRE.xlsx`), pour que deux fichiers nommés pareil (« planning.xlsx ») ne s’écrasent pas.
 
@@ -30,6 +42,8 @@ Aucun compte GitHub ni aucune clé n’est nécessaire pour déposer : c’est l
 C’est tout : quelques minutes plus tard, le mois apparaît sur la page. Le suivi se fait dans l’onglet **Actions** (rond orange : en cours, coche verte : publié, croix rouge : problème).
 
 Seul le fichier déposé est converti. Les mois déjà publiés ne sont pas modifiés.
+
+Déposé de cette façon, le fichier n’a pas de noms vérifiés : une faute de frappe d’une lettre (`SYVAIN` pour `SYLVAIN`) est rattachée automatiquement, avec un avertissement dans le résumé de l’Action. Pour garder la main sur les noms, préférez la page d’ajout.
 
 ## Classement des mois et dépôts successifs
 
@@ -70,7 +84,7 @@ Formats acceptés : `.xlsx` (et `.xlsm`), ancien Excel `.xls`, LibreOffice `.ods
 
 **Les jours.** Une ligne de jours par semaine : `LUNDI 28`, `JEUDI 1ER`, `Lun. 5`, `MARDI 29/09`, `MERCREDI 30 SEPTEMBRE`, ou de vraies dates Excel. Le planning peut déborder sur le mois précédent et le suivant : ces jours restent dans le planning du mois. Une dernière semaine incomplète est acceptée. Une semaine absente est signalée (ses jours ne sont dans aucun agenda) ; une semaine en double ou dans le désordre est une erreur.
 
-**Les personnes.** Une ligne par personne sous chaque ligne de jours, le prénom dans la colonne juste à gauche du premier jour (ou un peu plus à gauche si une colonne vide est intercalée). Les annotations sont ignorées : `TOM (stagiaire)` et `TOM*` sont Tom. Une faute de frappe d’une lettre (`SYVAIN` pour `SYLVAIN`) est corrigée avec un avertissement, y compris quand elle concerne tout un mois et ressemble à une personne des mois précédents. Si ce sont réellement deux personnes, ajoutez une entrée dans `config/aliases.json`. Deux personnes portant le même prénom doivent être distinguées dans le fichier (`THOMAS B.` et `THOMAS L.`).
+**Les personnes.** Une ligne par personne sous chaque ligne de jours, le prénom dans la colonne juste à gauche du premier jour (ou un peu plus à gauche si une colonne vide est intercalée). Les annotations sont ignorées : `TOM (stagiaire)` et `TOM*` sont Tom. Depuis la page d’ajout, chaque nom est vérifié avant l’envoi (voir « Vérifier les noms »). Pour un fichier déposé directement sur GitHub, une faute de frappe d’une lettre (`SYVAIN` pour `SYLVAIN`) est corrigée avec un avertissement, y compris quand elle concerne tout un mois et ressemble à une personne des mois précédents. Deux personnes portant le même prénom doivent être distinguées dans le fichier (`THOMAS B.` et `THOMAS L.`).
 
 **Les horaires.** `8H-15H30`, `15H30-23H`, `8h - 15h`, `8h à 15h`, `de 8h à 15h`, `08:00-12:00`, `8.30-12`, `8-15`. Plusieurs créneaux dans une case se séparent par `/`, `+` ou `et`. Un horaire qui finit après minuit (`22H-6H`) se termine le lendemain. Un texte en plus (`8H-12H FORMATION`) est conservé dans la description de l’événement. Une case fusionnée sur plusieurs jours vaut pour chacun d’eux. Des créneaux qui se chevauchent sont signalés.
 
@@ -130,7 +144,7 @@ Après toute modification d’une variable : **Deploys** → **Trigger deploy** 
   - `depot` : dépôt GitHub (`propriétaire/nom`) ;
   - `serviceDepot` : adresse du service de dépôt utilisé par la page d’ajout ;
   - `indiceMotDePasse` : indication affichée sous le champ du mot de passe (vide pour n’en afficher aucune).
-- `config/aliases.json` : correspondances de prénoms, par exemple `{ "SYLV": "SYLVAIN" }`. Une entrée vers lui-même (`{ "LEO": "LEO" }`) empêche tout rapprochement automatique avec un prénom proche.
+- `config/aliases.json` : correspondances de prénoms permanentes, par exemple `{ "SYLV": "SYLVAIN" }`, appliquées à tous les dépôts (sur la page d’ajout, elles pré-remplissent le « Nom publié »). Une entrée vers lui-même (`{ "LEO": "LEO" }`) empêche tout rapprochement automatique avec un prénom proche pour les fichiers déposés directement sur GitHub.
 
 Après une modification de la configuration, retraitez tous les plannings (voir ci-dessus).
 
@@ -139,7 +153,9 @@ Après une modification de la configuration, retraitez tous les plannings (voir 
 - `src/parse-planning.js` lit la grille Excel (SheetJS) sans coordonnées fixes : lignes de jours, cellules fusionnées, prénoms, horaires ; le mois vient du nom du fichier.
 - `src/ics.js` écrit les fichiers iCalendar (RFC 5545) avec le fuseau `Europe/Paris` : les horaires restent justes aux changements d’heure.
 - `src/process.js` traite les fichiers déposés, écrit `data/<AAAA-MM>.json` et `public/ics/<AAAA-MM>/<prénom>.ics`, copie l’Excel d’origine de chaque mois dans `public/excel/<AAAA-MM>.xlsx`, puis reconstruit les abonnements `public/ics/<prénom>.ics`, le manifeste et les pages.
-- `site/upload.js` (page d’ajout) réutilise dans le navigateur `parse-planning.js`, `util.js`, `names.js` et SheetJS, copiés dans `public/assets/` à chaque publication, puis envoie le fichier au service de dépôt et suit l’exécution de l’Action.
+- `site/upload.js` (page d’ajout) réutilise dans le navigateur `parse-planning.js`, `util.js`, `names.js` et SheetJS, copiés dans `public/assets/` à chaque publication. Le fichier est lu une première fois sans aucun rapprochement de noms (option `names: {}`), puis relu à chaque modification avec les noms choisis : le résultat affiché est exactement celui de la publication. La page envoie ensuite le fichier et ses noms au service de dépôt et suit l’exécution de l’Action.
+- Le service de dépôt écrit le fichier Excel et `<fichier>.noms.json` en **un seul commit** (API Git Data de GitHub) : une seule publication, jamais un fichier sans ses noms. Si un autre dépôt passe au même moment, le commit est refait sur la nouvelle version de la branche.
+- `src/process.js` applique les noms vérifiés seulement si l’empreinte enregistrée correspond au fichier ; sinon (fichier remplacé directement sur GitHub), ils sont ignorés avec un avertissement.
 - `depot/netlify/functions/depot.mts` (service de dépôt) : routes `/api/verifier`, `/api/deposer`, `/api/supprimer` et `/api/suivi`, appels à l’API GitHub avec `GITHUB_TOKEN`, accès limité au site des plannings (CORS). Une suppression dépose une demande `demandes/supprimer-AAAA-MM.json`, que la publication traite puis retire.
 - `.github/workflows/publier.yml` lance les tests, la conversion, enregistre les fichiers générés dans le dépôt, puis publie `public/` sur GitHub Pages.
 

@@ -74,7 +74,8 @@ const FUZZY_MIN_LENGTH = 5;
  *   start et end au format « HH:MM » (heure locale de Paris) ; end peut valoir « 24:00 ».
  *   overnight = la fin tombe le lendemain.
  * @typedef {{ raw: string, cell: string, slots: Slot[] }} DayEntry
- * @typedef {{ name: string, key: string, slug: string, slotCount: number, days: Record<string, DayEntry> }} Employee
+ * @typedef {{ name: string, key: string, slug: string, slotCount: number, days: Record<string, DayEntry>, readNames: string[] }} Employee
+ *   readNames : noms tels qu'écrits dans le fichier (nettoyés) réunis sous cette personne
  * @typedef {{ message: string, cell?: string }} Issue
  * @typedef {{
  *   ok: boolean, source: string, sheet: string, title: string,
@@ -82,7 +83,9 @@ const FUZZY_MIN_LENGTH = 5;
  *   employees: Employee[], warnings: Issue[], errors: Issue[]
  * }} ParsedPlanning
  * @typedef {{ key: string, name: string }} KnownName  personne déjà présente dans un planning publié
- * @typedef {{ source?: string, aliases?: Record<string, string>, knownNames?: KnownName[], now?: Date }} ParseOptions
+ * @typedef {{ source?: string, aliases?: Record<string, string>, knownNames?: KnownName[], names?: Record<string, string> | null, now?: Date }} ParseOptions
+ *   names : noms vérifiés à la main sur la page d'ajout, « nom lu → nom publié ». Si présent (même vide), aucun
+ *   rapprochement automatique n'est fait : chaque nom lu est publié tel quel, sauf ceux de cette table.
  */
 
 /* ------------------------------------------------------------------ */
@@ -328,7 +331,7 @@ function dayLabelOf(cell) {
  * @returns {ParsedPlanning | null}
  */
 function parseSheet(ws, sheetName, options) {
-  const { source = '', aliases = {}, knownNames = [], now = new Date(), date1904 = false } = options;
+  const { source = '', aliases = {}, knownNames = [], names = null, now = new Date(), date1904 = false } = options;
   /** @type {Issue[]} */ const errors = [];
   /** @type {Issue[]} */ const warnings = [];
   /** @type {ParsedPlanning} */
@@ -469,7 +472,7 @@ function parseSheet(ws, sheetName, options) {
 
   /* 4. Lignes d'employés, bloc par bloc */
   /** @typedef {{ date: string, cell: string, texts: { text: string, cell: string }[] }} RawDay */
-  /** @typedef {{ block: number, rawName: string, nameCell: string, key: string, hasData: boolean, days: RawDay[] }} RawRow */
+  /** @typedef {{ block: number, rawName: string, nameCell: string, key: string, chosen?: string, hasData: boolean, days: RawDay[] }} RawRow */
   /** @type {RawRow[]} */
   const rows = [];
   usedHeaders.forEach((header, blockIndex) => {
@@ -578,66 +581,102 @@ function parseSheet(ws, sheetName, options) {
   });
   if (errors.length) return result;
 
-  /* 5. Alias, puis rapprochement des noms à une lettre près (faute de frappe),
-        dans le fichier puis avec les personnes des plannings déjà publiés */
+  /* 5. Noms. Vérifiés à la main sur la page d'ajout (names) : chaque nom lu prend le nom choisi, sans aucun
+        rapprochement automatique. Sinon : alias, puis rapprochement à une lettre près (faute de frappe),
+        dans le fichier puis avec les personnes des plannings déjà publiés. */
   const aliasMap = normalizeAliases(aliases);
-  const pinned = new Set([...aliasMap.keys(), ...aliasMap.values()]);
-  for (const row of rows) row.key = aliasMap.get(row.key) ?? row.key;
-
   const known = new Map(knownNames.map((k) => [k.key, k.name]));
+  const reviewed = names !== null && typeof names === 'object';
+  if (reviewed) {
+    /** @type {Map<string, string>} */
+    const decided = new Map();
+    for (const [from, to] of Object.entries(names)) {
+      const target = typeof to === 'string' ? to.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').replace(/\s+/g, ' ').trim() : '';
+      if (!looksLikeName(target) || NOT_A_NAME.has(nameKey(target))) {
+        warn(`Nom choisi invalide « ${String(to)} » pour « ${from} » : le nom écrit dans le fichier est gardé.`);
+        continue;
+      }
+      decided.set(nameKey(cleanName(from)), target);
+    }
+    for (const row of rows) {
+      const target = decided.get(row.key);
+      if (target) {
+        row.chosen = target;
+        row.key = nameKey(target);
+      } else {
+        row.key = aliasMap.get(row.key) ?? row.key;
+      }
+    }
+  } else {
+    for (const row of rows) row.key = aliasMap.get(row.key) ?? row.key;
+  }
+
   /** @type {Map<string, number>} */
   const freq = new Map();
   for (const row of rows) if (row.hasData) freq.set(row.key, (freq.get(row.key) ?? 0) + 1);
-  /** @param {string} key */
-  const blocksOf = (key) => new Set(rows.filter((row) => row.key === key).map((row) => row.block));
-  for (const key of [...freq.keys()]) {
-    if (pinned.has(key) || key.length < FUZZY_MIN_LENGTH || !freq.has(key)) continue;
-    const target = [...freq.keys()]
-      .filter((k) => k !== key && k.length >= FUZZY_MIN_LENGTH && !pinned.has(k) && levenshtein(k, key) === 1 && (freq.get(k) ?? 0) > (freq.get(key) ?? 0))
-      .sort((a, b) => (freq.get(b) ?? 0) - (freq.get(a) ?? 0))[0];
-    if (!target) continue;
-    const affected = rows.filter((row) => row.key === key);
-    if ([...blocksOf(key)].some((b) => blocksOf(target).has(b))) {
-      warn(`« ${affected[0].rawName} » et un nom très proche apparaissent dans la même semaine : ils sont traités comme deux personnes différentes.`, affected[0].nameCell);
-      continue;
+
+  if (!reviewed) {
+    const pinned = new Set([...aliasMap.keys(), ...aliasMap.values()]);
+    /** @param {string} key */
+    const blocksOf = (key) => new Set(rows.filter((row) => row.key === key).map((row) => row.block));
+    for (const key of [...freq.keys()]) {
+      if (pinned.has(key) || key.length < FUZZY_MIN_LENGTH || !freq.has(key)) continue;
+      const target = [...freq.keys()]
+        .filter((k) => k !== key && k.length >= FUZZY_MIN_LENGTH && !pinned.has(k) && levenshtein(k, key) === 1 && (freq.get(k) ?? 0) > (freq.get(key) ?? 0))
+        .sort((a, b) => (freq.get(b) ?? 0) - (freq.get(a) ?? 0))[0];
+      if (!target) continue;
+      const affected = rows.filter((row) => row.key === key);
+      if ([...blocksOf(key)].some((b) => blocksOf(target).has(b))) {
+        warn(`« ${affected[0].rawName} » et un nom très proche apparaissent dans la même semaine : ils sont traités comme deux personnes différentes.`, affected[0].nameCell);
+        continue;
+      }
+      for (const row of affected) {
+        warn(`« ${row.rawName} » a été considéré comme « ${displayName(target)} » (une lettre de différence). Si ce sont deux personnes différentes, déposez le planning depuis la page d’ajout pour vérifier les noms.`, row.nameCell);
+        row.key = target;
+      }
+      freq.set(target, (freq.get(target) ?? 0) + (freq.get(key) ?? 0));
+      freq.delete(key);
     }
-    for (const row of affected) {
-      warn(`« ${row.rawName} » a été considéré comme « ${displayName(target)} » (une lettre de différence). Si ce sont deux personnes différentes, il faut l’indiquer dans config/aliases.json.`, row.nameCell);
-      row.key = target;
+    // Faute de frappe sur tout le mois : nom inconnu à une lettre d'une personne des mois précédents
+    for (const key of [...freq.keys()]) {
+      if (known.has(key) || pinned.has(key) || key.length < FUZZY_MIN_LENGTH) continue;
+      const matches = [...known.keys()].filter((k) => k.length >= FUZZY_MIN_LENGTH && !freq.has(k) && levenshtein(k, key) === 1);
+      if (matches.length !== 1) continue;
+      const affected = rows.filter((row) => row.key === key);
+      warn(`« ${affected[0].rawName} » n’apparaît dans aucun planning précédent et ressemble à « ${known.get(matches[0])} » : il a été considéré comme « ${known.get(matches[0])} ». Si c’est une nouvelle personne, déposez le planning depuis la page d’ajout pour vérifier les noms.`, affected[0].nameCell);
+      for (const row of affected) row.key = matches[0];
+      freq.set(matches[0], freq.get(key) ?? 0);
+      freq.delete(key);
     }
-    freq.set(target, (freq.get(target) ?? 0) + (freq.get(key) ?? 0));
-    freq.delete(key);
-  }
-  // Faute de frappe sur tout le mois : nom inconnu à une lettre d'une personne des mois précédents
-  for (const key of [...freq.keys()]) {
-    if (known.has(key) || pinned.has(key) || key.length < FUZZY_MIN_LENGTH) continue;
-    const matches = [...known.keys()].filter((k) => k.length >= FUZZY_MIN_LENGTH && !freq.has(k) && levenshtein(k, key) === 1);
-    if (matches.length !== 1) continue;
-    const affected = rows.filter((row) => row.key === key);
-    warn(`« ${affected[0].rawName} » n’apparaît dans aucun planning précédent et ressemble à « ${known.get(matches[0])} » : il a été considéré comme « ${known.get(matches[0])} ». Si c’est une nouvelle personne, il faut l’indiquer dans config/aliases.json.`, affected[0].nameCell);
-    for (const row of affected) row.key = matches[0];
-    freq.set(matches[0], freq.get(key) ?? 0);
-    freq.delete(key);
   }
 
   /* 6. Assemblage par employé et lecture des horaires. Une personne sans aucune case remplie
         dans tout le planning est ignorée (texte isolé de la colonne des noms, légende…). */
-  /** @type {Map<string, { key: string, rawForms: Map<string, number>, days: Record<string, DayEntry> }>} */
+  /**
+   * @type {Map<string, { key: string, rawForms: Map<string, number>, chosen: Map<string, number>,
+   *   read: Set<string>, readBy: Record<string, string>, days: Record<string, DayEntry> }>}
+   */
   const people = new Map();
   for (const row of rows) {
     if (!freq.has(row.key)) continue;
     let person = people.get(row.key);
     if (!person) {
-      person = { key: row.key, rawForms: new Map(), days: {} };
+      person = { key: row.key, rawForms: new Map(), chosen: new Map(), read: new Set(), readBy: {}, days: {} };
       people.set(row.key, person);
     }
     const clean = cleanName(row.rawName);
     if (nameKey(clean) === row.key) person.rawForms.set(clean, (person.rawForms.get(clean) ?? 0) + 1);
+    if (row.chosen) person.chosen.set(row.chosen, (person.chosen.get(row.chosen) ?? 0) + 1);
+    if (row.hasData) person.read.add(displayName(clean));
     for (const day of row.days) {
       if (person.days[day.date]) {
-        fail(`« ${clean} » apparaît deux fois pour le ${formatDateFr(day.date)} (cellules ${person.days[day.date].cell} et ${day.cell}). Si ce sont deux personnes, distinguez-les dans le fichier, par exemple « ${clean} B. » et « ${clean} L. ».`, day.cell);
+        const other = person.readBy[day.date];
+        fail(other && nameKey(other) !== nameKey(clean)
+          ? `« ${displayName(other)} » et « ${displayName(clean)} » ne peuvent pas être réunis sous un même nom : tous deux ont une ligne pour le ${formatDateFr(day.date)} (cellules ${person.days[day.date].cell} et ${day.cell}). Ce sont sans doute deux personnes différentes.`
+          : `« ${clean} » apparaît deux fois pour le ${formatDateFr(day.date)} (cellules ${person.days[day.date].cell} et ${day.cell}). Si ce sont deux personnes, distinguez-les dans le fichier, par exemple « ${clean} B. » et « ${clean} L. ».`, day.cell);
         continue;
       }
+      person.readBy[day.date] = clean;
       /** @type {Slot[]} */
       const slots = [];
       for (const { text, cell } of day.texts) {
@@ -668,14 +707,15 @@ function parseSheet(ws, sheetName, options) {
   /** @type {Set<string>} */
   const slugs = new Set();
   result.employees = [...people.values()].map((person) => {
+    const chosen = [...person.chosen.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
     const preferred = [...person.rawForms.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-    const name = preferred ? displayName(preferred) : known.get(person.key) ?? displayName(person.key);
+    const name = chosen ?? (preferred ? displayName(preferred) : known.get(person.key) ?? displayName(person.key));
     const slug = slugify(person.key);
     if (slugs.has(slug)) fail(`Deux noms différents donnent le même identifiant de fichier « ${slug} » : distinguez-les dans le fichier.`);
     slugs.add(slug);
     const ordered = Object.fromEntries(Object.entries(person.days).sort(([a], [b]) => a.localeCompare(b)));
     const slotCount = Object.values(ordered).reduce((n, d) => n + d.slots.length, 0);
-    return { name, key: person.key, slug, slotCount, days: ordered };
+    return { name, key: person.key, slug, slotCount, days: ordered, readNames: [...person.read].sort((a, b) => a.localeCompare(b, 'fr')) };
   }).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
   if (!result.employees.length) fail('Aucun employé trouvé sous les lignes de jours.');

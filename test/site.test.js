@@ -29,6 +29,18 @@ test('la page d’ajout connaît le service de dépôt, les mois publiés, et ne
   assert.doesNotMatch(html, /github_pat_|personal-access-tokens/);
 });
 
+test('page d’ajout : personnes déjà publiées intégrées, du mois le plus récent au plus ancien', () => {
+  const html = renderUpload({
+    updatedAt: '',
+    subscriptions: [],
+    months: [
+      { month: '2026-11', employees: [{ name: 'Sylvain' }, { name: 'Tom' }] },
+      { month: '2026-10', employees: [{ name: 'Tom' }, { name: 'Louna' }] },
+    ],
+  }, {}, {});
+  assert.match(html, /data-known="\[&quot;Sylvain&quot;,&quot;Tom&quot;,&quot;Louna&quot;\]"/);
+});
+
 test('les modules du parser utilisés dans le navigateur n’importent aucune API Node', () => {
   for (const mod of ['parse-planning.js', 'util.js', 'names.js']) {
     const source = readFileSync(path.join(ROOT, 'src', mod), 'utf8');

@@ -223,6 +223,8 @@ export function renderUpload(manifest, settings = {}, aliases = {}) {
   const serviceOrigin = service ? new URL(service).origin : '';
   const repo = settings.depot ?? '';
   const published = manifest.months.map((m) => m.month);
+  // Personnes déjà publiées, du mois le plus récent au plus ancien (rapprochement des noms sur la page d'ajout)
+  const knownNames = [...new Set(manifest.months.flatMap((m) => (m.employees ?? []).map((e) => e.name)))];
   return `<!doctype html>
 <html lang="fr">
 <head>
@@ -238,7 +240,7 @@ export function renderUpload(manifest, settings = {}, aliases = {}) {
   <script type="module" src="assets/upload.js"></script>
 </head>
 <body>
-  <main class="page" data-upload data-service="${esc(service)}" data-repo="${esc(repo)}" data-published="${esc(JSON.stringify(published))}" data-aliases="${esc(JSON.stringify(aliases))}">
+  <main class="page" data-upload data-service="${esc(service)}" data-repo="${esc(repo)}" data-published="${esc(JSON.stringify(published))}" data-aliases="${esc(JSON.stringify(aliases))}" data-known="${esc(JSON.stringify(knownNames))}">
     <p class="back"><a href="./">Retour aux plannings</a></p>
     <header class="intro">
       <h1>Ajouter ou supprimer un planning</h1>

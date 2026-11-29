@@ -15,7 +15,9 @@
 //
 // Routes (POST, JSON) :
 //   /api/verifier  { motDePasse }                          → { ok: true }
-//   /api/deposer   { motDePasse, nom, contenu, mois?, moisCles? }  → { sha, fichier }   contenu : fichier en base64
+//   /api/deposer   { motDePasse, nom, contenu, mois?, moisCles?, noms? }  → { sha, fichier }   contenu : fichier en base64
+//                  noms : noms vérifiés sur la page, « nom lu → nom publié » ; enregistrés à côté du fichier
+//                  (plannings/<fichier>.noms.json, avec l'empreinte du fichier), dans le même commit
 //   /api/supprimer { motDePasse, mois }                    → { sha }      mois : « AAAA-MM »
 //   /api/suivi     { motDePasse, sha }                     → { etat: attente | file | en-cours | publie | echec, lien? }
 //
@@ -26,6 +28,8 @@ import type { Config } from "@netlify/functions";
 import { createHash, timingSafeEqual } from "node:crypto";
 
 const MAX_BYTES = 4 * 1024 * 1024; // limite des fonctions Netlify : 6 Mo encodés en base64
+const MAX_NAMES = 300;
+const NAME_MAX_LENGTH = 80;
 const FAILED_PASSWORD_DELAY_MS = 1000;
 const GITHUB_TIMEOUT_MS = 20_000;
 const GITHUB_API = "https://api.github.com";
@@ -35,6 +39,7 @@ const EXTENSION_RE = /\.(xlsx|xlsm|xls|ods)$/i;
 type Settings = { token: string; password: string; repo: string; branch: string; origins: string[]; origin: string; workflow: string };
 type Run = { status: string; conclusion: string | null; html_url: string };
 type Body = Record<string, unknown>;
+type NewFile = { path: string; base64?: string; text?: string };
 
 function env(key: string, fallback = ""): string {
   const netlify = (globalThis as { Netlify?: { env: { get(k: string): string | undefined } } }).Netlify;
@@ -171,6 +176,76 @@ async function putFile(s: Settings, repoPath: string, base64: string, message: s
   return githubFailure(409, s.origin);
 }
 
+/**
+ * Enregistre plusieurs fichiers en un seul commit (API Git Data) : le planning et ses noms vérifiés arrivent
+ * ensemble et ne déclenchent qu'une publication. Si la branche a avancé entre-temps (autre dépôt au même
+ * moment), le commit est refait sur la nouvelle tête ; les fichiers déjà envoyés sont réutilisés.
+ */
+async function commitFiles(s: Settings, files: NewFile[], message: string): Promise<{ sha: string } | Response> {
+  const git = `/repos/${s.repo}/git`;
+  const branch = s.branch.split("/").map(encodeURIComponent).join("/");
+  const blobs = new Map<string, string>();
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const ref = await github(s, `${git}/ref/heads/${branch}`);
+    if (!ref.ok) return githubError(ref, `lecture de la branche ${s.branch}`, s.origin);
+    const head = ((await ref.json()) as { object?: { sha?: string } }).object?.sha ?? "";
+    const parent = await github(s, `${git}/commits/${head}`);
+    if (!parent.ok) return githubError(parent, "lecture du dernier commit", s.origin);
+    const baseTree = ((await parent.json()) as { tree?: { sha?: string } }).tree?.sha ?? "";
+
+    for (const file of files) {
+      if (file.base64 === undefined || blobs.has(file.path)) continue;
+      const blob = await github(s, `${git}/blobs`, { method: "POST", body: JSON.stringify({ content: file.base64, encoding: "base64" }) });
+      if (!blob.ok) return githubError(blob, `envoi de ${file.path}`, s.origin);
+      blobs.set(file.path, ((await blob.json()) as { sha?: string }).sha ?? "");
+    }
+    const tree = await github(s, `${git}/trees`, {
+      method: "POST",
+      body: JSON.stringify({
+        base_tree: baseTree,
+        tree: files.map((file) => ({
+          path: file.path, mode: "100644", type: "blob",
+          ...(file.base64 !== undefined ? { sha: blobs.get(file.path) } : { content: file.text ?? "" }),
+        })),
+      }),
+    });
+    if (!tree.ok) return githubError(tree, "préparation du commit", s.origin);
+    const treeSha = ((await tree.json()) as { sha?: string }).sha ?? "";
+    const created = await github(s, `${git}/commits`, { method: "POST", body: JSON.stringify({ message, tree: treeSha, parents: [head] }) });
+    if (!created.ok) return githubError(created, "création du commit", s.origin);
+    const sha = ((await created.json()) as { sha?: string }).sha ?? "";
+
+    const moved = await github(s, `${git}/refs/heads/${branch}`, { method: "PATCH", body: JSON.stringify({ sha, force: false }) });
+    if (moved.ok) return { sha };
+    // 422 « Update is not a fast forward » : un autre dépôt est passé entre-temps
+    if (!(moved.status === 409 || moved.status === 422) || attempt === 3) return githubError(moved, `mise à jour de la branche ${s.branch}`, s.origin);
+  }
+  return githubFailure(409, s.origin);
+}
+
+/** Texte d'un nom reçu de la page : sans caractères de contrôle, espaces réduits */
+const cleanText = (value: string) => value.normalize("NFC").replace(/[\u0000-\u001f\u007f\u200b-\u200d\u2060\ufeff]/g, "").replace(/\s+/g, " ").trim();
+
+/**
+ * Noms vérifiés sur la page (« nom lu → nom publié »). undefined : non fournis (ancienne page) ;
+ * null : contenu refusé.
+ */
+export function reviewedNames(raw: unknown): Record<string, string> | undefined | null {
+  if (raw === undefined) return undefined;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const entries = Object.entries(raw as Record<string, unknown>);
+  if (entries.length > MAX_NAMES) return null;
+  const clean: [string, string][] = [];
+  for (const [from, to] of entries) {
+    if (typeof to !== "string") return null;
+    const read = cleanText(from);
+    const chosen = cleanText(to);
+    if (!read || !chosen || read.length > NAME_MAX_LENGTH || chosen.length > NAME_MAX_LENGTH) return null;
+    clean.push([read, chosen]);
+  }
+  return Object.fromEntries(clean); // propriétés propres : une clé « __proto__ » reste une clé ordinaire
+}
+
 async function deposer(body: Body, s: Settings): Promise<Response> {
   const name = storedName(body.nom, body.moisCles);
   if (!name) {
@@ -182,9 +257,21 @@ async function deposer(body: Body, s: Settings): Promise<Response> {
   const zip = bytes[0] === 0x50 && bytes[1] === 0x4b;
   const ole = bytes.subarray(0, 4).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0]));
   if (!zip && !ole) return fail(400, "format", "Ce fichier n’est pas un classeur Excel ou LibreOffice.", s.origin);
+  const noms = reviewedNames(body.noms);
+  if (noms === null) return fail(400, "noms", "La liste des noms vérifiés est invalide. Rechargez la page, puis recommencez.", s.origin);
   const label = typeof body.mois === "string" && /^[\p{L}\p{N} ,]{3,80}$/u.test(body.mois) ? body.mois : name;
 
-  const result = await putFile(s, `plannings/${name}`, bytes.toString("base64"), `Planning ${label} déposé depuis le site`);
+  const files: NewFile[] = [{ path: `plannings/${name}`, base64: bytes.toString("base64") }];
+  if (noms) {
+    const sidecar = {
+      fichier: name,
+      empreinte: `sha256:${createHash("sha256").update(bytes).digest("hex")}`,
+      verifieLe: new Date().toISOString(),
+      noms,
+    };
+    files.push({ path: `plannings/${name}.noms.json`, text: `${JSON.stringify(sidecar, null, 2)}\n` });
+  }
+  const result = await commitFiles(s, files, `Planning ${label} déposé depuis le site${noms ? " (noms vérifiés)" : ""}`);
   if (result instanceof Response) return result;
   return reply(200, { sha: result.sha, fichier: name }, s.origin);
 }

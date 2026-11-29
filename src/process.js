@@ -12,6 +12,10 @@
  * Une demande de suppression peut aussi être déposée dans le dépôt : demandes/supprimer-AAAA-MM.json
  * (c'est ce que fait le service de dépôt). Elle est traitée à son tour, dans l'ordre des dépôts, puis retirée.
  *
+ * Un planning déposé depuis la page d'ajout est accompagné de ses noms vérifiés : plannings/<fichier>.noms.json
+ * (« nom lu → nom publié », avec l'empreinte du fichier Excel). Ces noms sont appliqués tels quels, sans
+ * rapprochement automatique. Modifier ce fichier retraite le planning correspondant.
+ *
  * Chaque planning traité (un par onglet) remplace entièrement les données de son mois (data/<AAAA-MM>.json).
  * Les données des autres mois ne sont jamais réécrites. Les agendas (mensuels et d'abonnement), le manifeste
  * et les pages sont reconstruits à partir de data/, sans relire les anciens fichiers Excel : un mois
@@ -22,6 +26,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import * as XLSXModule from 'xlsx';
 import { monthFromFileName, parseWorkbook } from './parse-planning.js';
@@ -47,6 +52,40 @@ function sheetjsDir() {
 
 /** Formats lus : Excel récent (.xlsx, .xlsm), ancien Excel (.xls), LibreOffice (.ods). */
 export const isPlanningFile = (/** @type {string} */ file) => /\.(xlsx|xlsm|xls|ods)$/i.test(file) && !path.basename(file).startsWith('~$');
+
+/** Noms vérifiés lors du dépôt depuis la page d'ajout, à côté du fichier Excel */
+export const NAMES_SUFFIX = '.noms.json';
+export const namesFileOf = (/** @type {string} */ file) => `${file}${NAMES_SUFFIX}`;
+/** Fichier de noms vérifiés → planning concerné (null si ce n'en est pas un) */
+const planningOfNamesFile = (/** @type {string} */ file) => (file.endsWith(NAMES_SUFFIX) && isPlanningFile(file.slice(0, -NAMES_SUFFIX.length)) ? file.slice(0, -NAMES_SUFFIX.length) : null);
+
+/** Empreinte d'un fichier, au format du service de dépôt */
+export const fingerprint = (/** @type {Buffer} */ bytes) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+
+/**
+ * Noms vérifiés d'un planning, s'ils existent et concernent bien cette version du fichier.
+ * @param {string} abs chemin du fichier Excel
+ * @param {Buffer} bytes contenu du fichier Excel
+ * @returns {{ names: Record<string, string> | null, warning?: string }}
+ */
+function reviewedNames(abs, bytes) {
+  const file = namesFileOf(abs);
+  if (!existsSync(file)) return { names: null };
+  let content;
+  try {
+    content = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    content = null;
+  }
+  const names = content?.noms;
+  if (!names || typeof names !== 'object' || Array.isArray(names) || Object.values(names).some((v) => typeof v !== 'string')) {
+    return { names: null, warning: `Le fichier des noms vérifiés (${path.basename(file)}) est illisible : il est ignoré et les noms proches ont été rapprochés automatiquement.` };
+  }
+  if (typeof content.empreinte === 'string' && content.empreinte !== fingerprint(bytes)) {
+    return { names: null, warning: `Les noms vérifiés lors du dépôt concernent une autre version de ce fichier : ils sont ignorés et les noms proches ont été rapprochés automatiquement. Redéposez le fichier depuis la page d’ajout pour vérifier les noms.` };
+  }
+  return { names };
+}
 
 /** Demande de suppression d'un mois déposée dans le dépôt */
 export const isDeletionRequest = (/** @type {string} */ file) => /^demandes[\\/]supprimer-\d{4}-\d{2}\.json$/.test(file);
@@ -108,8 +147,10 @@ export function pendingPlannings(root, since) {
   /** @type {Map<string, true>} */
   const order = new Map();
   for (const line of out.split('\n')) {
-    const file = line.trim();
-    if (!file || file.startsWith('@')) continue;
+    const changed = line.trim();
+    if (!changed || changed.startsWith('@')) continue;
+    // Noms vérifiés modifiés : le planning correspondant est retraité
+    const file = planningOfNamesFile(changed) ?? changed;
     order.delete(file);
     order.set(file, true);
   }
@@ -156,7 +197,8 @@ export function allPlannings(root) {
 
 /**
  * @typedef {import('./parse-planning.js').Issue} Issue
- * @typedef {{ file: string, month: string, start: string, end: string, employees: { name: string, slotCount: number }[], warnings: Issue[], errors: Issue[] }} FileReport
+ * @typedef {{ file: string, month: string, start: string, end: string, employees: { name: string, slotCount: number, readNames?: string[] }[], warnings: Issue[], errors: Issue[], reviewed?: boolean }} FileReport
+ *   reviewed : noms vérifiés lors du dépôt
  * @typedef {{ month: string, removed: string[] }} Deletion
  * @typedef {{ files: FileReport[], overlaps: { months: string[], days: string[] }[], processedMonths: string[], deleted: Deletion[], failed: boolean }} Report
  */
@@ -200,6 +242,10 @@ export function runProcess(options) {
       if (planningMonthOf(root, file, source) !== month) continue;
       rmSync(path.join(root, file));
       removed.push(file);
+      if (existsSync(path.join(root, namesFileOf(file)))) {
+        rmSync(path.join(root, namesFileOf(file)));
+        removed.push(namesFileOf(file));
+      }
     }
     report.deleted.push({ month, removed });
   };
@@ -259,16 +305,19 @@ export function runProcess(options) {
       continue;
     }
     let workbook;
+    const bytes = readFileSync(abs);
     try {
-      workbook = XLSX.read(readFileSync(abs), { type: 'buffer', cellNF: true, cellStyles: true });
+      workbook = XLSX.read(bytes, { type: 'buffer', cellNF: true, cellStyles: true });
     } catch (error) {
       entryFor({ errors: [{ message: readErrorMessage(/** @type {Error} */ (error)) }] });
       continue;
     }
+    const reviewed = reviewedNames(abs, bytes);
     const { plannings, errors } = parseWorkbook(workbook, {
       source: path.basename(rel),
       aliases,
       knownNames: [...known.entries()].map(([key, name]) => ({ key, name })),
+      names: reviewed.names,
       now: options.now,
     });
     if (errors.length) entryFor({ errors });
@@ -278,9 +327,10 @@ export function runProcess(options) {
         month: parsed.month,
         start: parsed.start,
         end: parsed.end,
-        employees: parsed.employees.map((e) => ({ name: e.name, slotCount: e.slotCount })),
-        warnings: [...parsed.warnings],
+        employees: parsed.employees.map((e) => ({ name: e.name, slotCount: e.slotCount, readNames: e.readNames })),
+        warnings: [...(reviewed.warning ? [{ message: reviewed.warning }] : []), ...parsed.warnings],
         errors: [...parsed.errors],
+        reviewed: reviewed.names !== null,
       });
       if (plannings.length > 1) entry.file = `${rel} (onglet « ${parsed.sheet} »)`;
       if (!parsed.ok) continue;
@@ -471,8 +521,14 @@ export function formatReport(report) {
     const ok = f.errors.length === 0;
     out.push(`## ${ok ? '✅' : '❌'} ${path.basename(f.file)}${f.month ? ` : ${monthLabel(f.month)}` : ''}`, '');
     if (f.start) out.push(`Période : du ${formatDateFr(f.start)} au ${formatDateFr(f.end)}.`, '');
+    if (f.reviewed) out.push('Noms vérifiés lors du dépôt depuis la page d’ajout : appliqués tels quels.', '');
     if (ok && f.employees.length) {
-      out.push('| Nom | Créneaux |', '| --- | ---: |', ...f.employees.map((e) => `| ${e.name} | ${e.slotCount} |`), '');
+      /** @param {{ name: string, readNames?: string[] }} e */
+      const read = (e) => {
+        const others = (e.readNames ?? []).filter((n) => n !== e.name);
+        return others.length ? ` (écrit ${others.map((n) => `« ${n} »`).join(', ')} dans le fichier)` : '';
+      };
+      out.push('| Nom | Créneaux |', '| --- | ---: |', ...f.employees.map((e) => `| ${e.name}${read(e)} | ${e.slotCount} |`), '');
     }
     if (f.errors.length) {
       out.push('**Erreurs : ce planning n’a pas été publié.**', '', ...f.errors.map((e) => `- ${e.cell ? `\`${e.cell}\` ` : ''}${e.message}`), '');
