@@ -19,10 +19,12 @@
 //                  noms : noms vérifiés sur la page, « nom lu → nom publié » ; enregistrés à côté du fichier
 //                  (plannings/<fichier>.noms.json, avec l'empreinte du fichier), dans le même commit
 //   /api/supprimer { motDePasse, mois }                    → { sha }      mois : « AAAA-MM »
+//   /api/regenerer { motDePasse }                          → { sha }      tous les plannings sont relus
 //   /api/suivi     { motDePasse, sha }                     → { etat: attente | file | en-cours | publie | echec, lien? }
 //
 // Une suppression dépose une demande (demandes/supprimer-AAAA-MM.json) : la publication retire ensuite le fichier
-// Excel, les données et les agendas du mois, puis la demande elle-même.
+// Excel, les données et les agendas du mois, puis la demande elle-même. La régénération dépose de même
+// demandes/regenerer.json : la publication relit alors tous les plannings. Aucune permission GitHub en plus.
 
 import type { Config } from "@netlify/functions";
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -286,6 +288,13 @@ async function supprimer(body: Body, s: Settings): Promise<Response> {
   return reply(200, { sha: result.sha }, s.origin);
 }
 
+async function regenerer(s: Settings): Promise<Response> {
+  const request = `${JSON.stringify({ demandeLe: new Date().toISOString() }, null, 2)}\n`;
+  const result = await putFile(s, "demandes/regenerer.json", Buffer.from(request).toString("base64"), "Régénération des calendriers demandée depuis le site");
+  if (result instanceof Response) return result;
+  return reply(200, { sha: result.sha }, s.origin);
+}
+
 async function runs(s: Settings, query: string): Promise<Run[] | Response> {
   const response = await github(s, `/repos/${s.repo}/actions/${query}`);
   if (!response.ok) return githubError(response, "suivi de la publication", s.origin);
@@ -336,6 +345,7 @@ export default async (req: Request): Promise<Response> => {
     if (route === "verifier") return reply(200, { ok: true }, s.origin);
     if (route === "deposer") return await deposer(body, s);
     if (route === "supprimer") return await supprimer(body, s);
+    if (route === "regenerer") return await regenerer(s);
     if (route === "suivi") return await suivi(body, s);
   } catch {
     return fail(502, "reseau", "GitHub ne répond pas. Réessayez dans quelques instants.", s.origin);
@@ -344,7 +354,7 @@ export default async (req: Request): Promise<Response> => {
 };
 
 export const config: Config = {
-  path: ["/api/verifier", "/api/deposer", "/api/supprimer", "/api/suivi"],
+  path: ["/api/verifier", "/api/deposer", "/api/supprimer", "/api/regenerer", "/api/suivi"],
   method: ["POST", "OPTIONS"],
   // Limite les essais de mot de passe en rafale ; un dépôt suivi jusqu'au bout fait une quinzaine d'appels
   rateLimit: { windowLimit: 40, windowSize: 60, aggregateBy: ["ip", "domain"] },

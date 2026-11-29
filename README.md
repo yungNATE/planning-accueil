@@ -114,7 +114,10 @@ Un fichier en erreur n’est pas publié, mais il ne bloque pas les autres : les
 
 ## Retraiter tous les plannings
 
-Utile après une modification de l’outil ou de la configuration : onglet **Actions**, workflow **Publier les plannings**, bouton **Run workflow**. Laissez le champ vide pour tout retraiter, ou indiquez le nom d’un fichier de `plannings/`.
+Utile après une modification de l’outil ou de la configuration, ou si un agenda semble incorrect.
+
+- **Depuis le site** : sur la page d’ajout, bouton **Régénérer les calendriers** (mot de passe de dépôt). Le service dépose une demande (`demandes/regenerer.json`) : la publication relit alors tous les fichiers Excel de `plannings/`, avec leurs noms vérifiés, reconstruit les agendas de chaque mois et les abonnements, puis retire la demande. La page suit l’opération jusqu’au bout, en général une minute. Les abonnements se mettent à jour d’eux-mêmes ; un agenda téléchargé doit être téléchargé à nouveau.
+- **Depuis GitHub** : onglet **Actions**, workflow **Publier les plannings**, bouton **Run workflow**. Laissez le champ vide pour tout retraiter, ou indiquez le nom d’un fichier de `plannings/`.
 
 ## Service de dépôt (Netlify)
 

@@ -283,6 +283,13 @@ export function renderUpload(manifest, settings = {}, aliases = {}) {
       <div class="status" role="status" data-status></div>
     </section>
 
+    <section class="step" id="etape-regeneration" aria-labelledby="titre-regeneration" hidden>
+      <h2 id="titre-regeneration">Régénérer les calendriers</h2>
+      <p>Relit tous les fichiers Excel publiés et reconstruit les agendas de chaque mois et les abonnements, avec les réglages actuels. Utile après un changement de réglages, ou si un agenda semble incorrect. Les noms vérifiés lors des dépôts sont conservés.</p>
+      <p class="actions"><button type="button" class="button-secondary" data-regenerate>Régénérer les calendriers</button></p>
+      <div class="status" role="status" data-regenerate-status></div>
+    </section>
+
     <section class="step" id="etape-suppression" aria-labelledby="titre-suppression" hidden>
       <h2 id="titre-suppression">Supprimer un mois publié</h2>
       <p>Retire du site le planning du mois : son fichier Excel, les agendas du mois et ses jours dans les abonnements. Les agendas déjà téléchargés par chacun ne sont pas modifiés.</p>

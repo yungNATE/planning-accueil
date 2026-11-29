@@ -9,6 +9,9 @@
  *   node src/process.js --site-only       aucun planning, page et abonnements régénérés
  *   node src/process.js --delete <AAAA-MM>  supprime un mois : fichiers Excel, données, agendas, abonnements
  *
+ * Une demande de régénération (demandes/regenerer.json, déposée par le bouton « Régénérer les calendriers »)
+ * fait tout retraiter, comme --all, puis est retirée.
+ *
  * Une demande de suppression peut aussi être déposée dans le dépôt : demandes/supprimer-AAAA-MM.json
  * (c'est ce que fait le service de dépôt). Elle est traitée à son tour, dans l'ordre des dépôts, puis retirée.
  *
@@ -87,6 +90,10 @@ function reviewedNames(abs, bytes) {
   return { names };
 }
 
+/** Demande de régénération de tous les calendriers, déposée par la page d'ajout */
+export const REGENERATION_REQUEST = path.join('demandes', 'regenerer.json');
+export const isRegenerationRequest = (/** @type {string} */ file) => /^demandes[\\/]regenerer\.json$/.test(file);
+
 /** Demande de suppression d'un mois déposée dans le dépôt */
 export const isDeletionRequest = (/** @type {string} */ file) => /^demandes[\\/]supprimer-\d{4}-\d{2}\.json$/.test(file);
 const requestMonth = (/** @type {string} */ file) => /(\d{4}-\d{2})\.json$/.exec(file)?.[1] ?? '';
@@ -154,7 +161,7 @@ export function pendingPlannings(root, since) {
     order.delete(file);
     order.set(file, true);
   }
-  const files = [...order.keys()].filter((f) => isPlanningFile(f) || isDeletionRequest(f)).filter((f) => existsSync(path.join(root, f)));
+  const files = [...order.keys()].filter((f) => isPlanningFile(f) || isDeletionRequest(f) || isRegenerationRequest(f)).filter((f) => existsSync(path.join(root, f)));
   return { files, head };
 }
 
@@ -170,7 +177,8 @@ export function runPending(options) {
   const state = readJson(stateFile, {});
   const since = commitExists(root, state.dernierCommitTraite) ? state.dernierCommitTraite : options.fallbackSince;
   const { files, head } = pendingPlannings(root, since);
-  const report = files === null
+  // Point de départ inconnu, ou régénération demandée : tout est retraité
+  const report = files === null || files.some(isRegenerationRequest)
     ? runProcess({ root, all: true, now: options.now })
     : runProcess({ root, files, now: options.now });
   writeJson(stateFile, { dernierCommitTraite: head });
@@ -200,7 +208,8 @@ export function allPlannings(root) {
  * @typedef {{ file: string, month: string, start: string, end: string, employees: { name: string, slotCount: number, readNames?: string[] }[], warnings: Issue[], errors: Issue[], reviewed?: boolean }} FileReport
  *   reviewed : noms vérifiés lors du dépôt
  * @typedef {{ month: string, removed: string[] }} Deletion
- * @typedef {{ files: FileReport[], overlaps: { months: string[], days: string[] }[], processedMonths: string[], deleted: Deletion[], failed: boolean }} Report
+ * @typedef {{ files: FileReport[], overlaps: { months: string[], days: string[] }[], processedMonths: string[], deleted: Deletion[], failed: boolean, regenerated?: boolean }} Report
+ *   regenerated : tout a été retraité (--all ou demande de régénération)
  */
 
 /**
@@ -220,7 +229,9 @@ export function runProcess(options) {
   // Tout retraiter : les plannings, puis les demandes de suppression restées en attente (la suppression l'emporte)
   const files = options.all ? [...allPlannings(root), ...allDeletionRequests(root)] : (options.files ?? []);
   /** @type {Report} */
-  const report = { files: [], overlaps: [], processedMonths: [], deleted: [], failed: false };
+  const report = { files: [], overlaps: [], processedMonths: [], deleted: [], failed: false, regenerated: Boolean(options.all) };
+  // Tout retraiter répond aussi à une éventuelle demande de régénération : elle est retirée
+  if (options.all) rmSync(path.join(root, REGENERATION_REQUEST), { force: true });
 
   /**
    * Supprime un mois : données, et fichiers Excel de ce mois (sauf ceux déposés après la demande, à traiter ensuite).
@@ -282,6 +293,10 @@ export function runProcess(options) {
 
   /* 1. Plannings déposés : chaque planning (un par onglet) remplace entièrement son mois */
   for (const [index, file] of files.entries()) {
+    if (isRegenerationRequest(path.normalize(file))) {
+      rmSync(path.join(root, file), { force: true }); // demande transmise sans --all : rien d'autre à faire
+      continue;
+    }
     if (isDeletionRequest(path.normalize(file))) {
       const month = requestMonth(file);
       const later = new Set(files.slice(index + 1).map((f) => path.normalize(f)));
@@ -508,6 +523,9 @@ function planningMonthOf(root, file, knownSource) {
  */
 export function formatReport(report) {
   const out = [];
+  if (report.regenerated) {
+    out.push('## 🔄 Tous les calendriers ont été régénérés', '', 'Chaque planning du dossier `plannings/` a été relu, avec ses noms vérifiés s’il en a.', '');
+  }
   for (const d of report.deleted ?? []) {
     out.push(`## 🗑️ ${monthLabel(d.month)} : supprimé`, '');
     out.push(d.removed.length

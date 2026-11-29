@@ -618,7 +618,8 @@ code {
 .button-danger[data-confirm] { background: var(--danger); color: var(--danger-ink); }
 
 .button-danger:disabled,
-.button-secondary:disabled { opacity: 0.55; cursor: not-allowed; }
+.button-secondary:disabled,
+.button-secondary[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 
 .technical {
   display: block;

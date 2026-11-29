@@ -68,7 +68,7 @@ const post = (route, body, origin = 'https://yungnate.github.io') => handler(new
 }));
 
 test('routes déclarées', () => {
-  assert.deepEqual(config.path, ['/api/verifier', '/api/deposer', '/api/supprimer', '/api/suivi']);
+  assert.deepEqual(config.path, ['/api/verifier', '/api/deposer', '/api/supprimer', '/api/regenerer', '/api/suivi']);
 });
 
 test('pré-vérification CORS limitée au site des plannings', async () => {
@@ -288,4 +288,17 @@ test('droits GitHub insuffisants : raison exacte de GitHub jointe à la réponse
   assert.equal(body.erreur, 'droits-github');
   assert.match(body.message, /lecture seule, ou dépôt non sélectionné/);
   assert.equal(body.detail, 'écriture de demandes/supprimer-2026-10.json : GitHub 403 « Resource not accessible by personal access token »');
+});
+
+test('régénération : une demande est déposée dans demandes/, remplacée si elle existe déjà', async () => {
+  github = (url, init) => (init.method === 'PUT' ? Response.json({ commit: { sha: '7'.repeat(40) } }, { status: 200 }) : Response.json({ sha: 'precedente' }));
+  const res = await post('regenerer', { motDePasse: 'Jardin Lune 42' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { sha: '7'.repeat(40) });
+  const put = calls.find((c) => c.method === 'PUT');
+  assert.equal(put.url, 'https://api.github.com/repos/yungNATE/planning-accueil/contents/demandes/regenerer.json');
+  assert.equal(put.body.message, 'Régénération des calendriers demandée depuis le site');
+  assert.equal(put.body.sha, 'precedente');
+  assert.ok(JSON.parse(Buffer.from(put.body.content, 'base64').toString()).demandeLe);
+  assert.equal((await post('regenerer', { motDePasse: 'faux' })).status, 401);
 });
