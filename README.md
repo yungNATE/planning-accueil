@@ -143,7 +143,7 @@ Après toute modification d’une variable : **Deploys** → **Trigger deploy** 
 - `config/settings.json`
   - `titre` : début du nom des événements et des agendas (`Accueil 15h30–23h`) ;
   - `lieu` : lieu ajouté à chaque événement (vide par défaut) ;
-  - `couleur` : couleur proposée aux applications d’agenda (`teal` par défaut), un nom parmi `red`, `crimson`, `orange`, `gold`, `green`, `seagreen`, `teal`, `turquoise`, `royalblue`, `navy`, `purple`, `deeppink`, `brown`, `gray`… (liste complète dans `src/ics.js`) ou un code `#RRGGBB`. Elle est écrite pour l’agenda et pour chaque créneau (`COLOR`, et `X-APPLE-CALENDAR-COLOR` pour Apple), mais Google Agenda et l’Agenda Samsung l’ignorent : la couleur s’y choisit une fois sur l’appareil, ce qu’explique la page des plannings. Vide : aucune couleur ;
+  - `couleur` : couleur proposée aux applications d’agenda (`#C2410C`, un orange choisi pour trancher avec le bleu par défaut des agendas, y compris pour les personnes daltoniennes, et garder un texte blanc lisible à 5,2:1), un nom parmi `red`, `crimson`, `orange`, `gold`, `green`, `seagreen`, `teal`, `turquoise`, `royalblue`, `navy`, `purple`, `deeppink`, `brown`, `gray`… (liste complète dans `src/ics.js`) ou un code `#RRGGBB`. Elle est écrite pour l’agenda et pour chaque créneau (`COLOR`, et `X-APPLE-CALENDAR-COLOR` pour Apple), mais Google Agenda et l’Agenda Samsung l’ignorent : la couleur s’y choisit une fois sur l’appareil, ce qu’explique la page des plannings. Vide : aucune couleur ;
   - `siteUrl` : adresse publique du site ;
   - `depot` : dépôt GitHub (`propriétaire/nom`) ;
   - `serviceDepot` : adresse du service de dépôt utilisé par la page d’ajout ;

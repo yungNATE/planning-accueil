@@ -130,9 +130,23 @@ export const CALENDAR_COLORS = {
   brown: '#A52A2A', chocolate: '#D2691E', sienna: '#A0522D', gray: '#808080', slategray: '#708090', black: '#000000',
 };
 
+/** Teinte (degrés), saturation et luminosité (0 à 1) d'un code « #RRGGBB » */
+function hsl(/** @type {string} */ hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (!d) return { h: 0, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: (h * 60 + 360) % 360, s, l };
+}
+
 /**
- * Couleur des réglages → nom CSS et code. Accepte un nom de la liste ou un code « #RRGGBB »
- * (le nom retenu est alors la couleur de la liste la plus proche). null si absente ou invalide.
+ * Couleur des réglages → nom CSS et code. Accepte un nom de la liste ou un code « #RRGGBB » ; le nom retenu
+ * est alors la couleur de la liste de teinte la plus proche (un orange foncé reste un orange, pas un rouge).
+ * null si absente ou invalide.
  * @param {unknown} value
  * @returns {{ name: string, hex: string } | null}
  */
@@ -141,12 +155,15 @@ export function calendarColor(value) {
   const v = value.trim().toLowerCase();
   if (v in CALENDAR_COLORS) return { name: v, hex: CALENDAR_COLORS[/** @type {keyof typeof CALENDAR_COLORS} */ (v)] };
   if (!/^#[0-9a-f]{6}$/.test(v)) return null;
-  const rgb = (/** @type {string} */ h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [r, g, b] = rgb(v);
-  const nearest = Object.entries(CALENDAR_COLORS)
-    .map(([name, hex]) => { const [r2, g2, b2] = rgb(hex.toLowerCase()); return { name, d: (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2 }; })
-    .sort((a, b2) => a.d - b2.d)[0];
-  return { name: nearest.name, hex: v.toUpperCase() };
+  const target = hsl(v);
+  const distance = (/** @type {string} */ hex) => {
+    const c = hsl(hex.toLowerCase());
+    const hue = Math.min(Math.abs(c.h - target.h), 360 - Math.abs(c.h - target.h));
+    // La teinte compte d'autant moins que les couleurs sont grises
+    return (hue / 30) ** 2 * Math.min(c.s, target.s) + (c.s - target.s) ** 2 + (c.l - target.l) ** 2;
+  };
+  const [name] = Object.entries(CALENDAR_COLORS).sort((a, b) => distance(a[1]) - distance(b[1]))[0];
+  return { name, hex: v.toUpperCase() };
 }
 
 /**

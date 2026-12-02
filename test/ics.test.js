@@ -99,6 +99,9 @@ test('couleur proposée : agenda et créneaux, nom CSS (RFC 7986) et code pour A
   assert.doesNotMatch(buildCalendar({ name: 'Accueil', events, color: 'pas une couleur' }), /COLOR/);
   // Code hexadécimal : gardé pour Apple, couleur nommée la plus proche pour COLOR
   assert.deepEqual(calendarColor('#0F5C5A'), { name: 'teal', hex: '#0F5C5A' });
+  assert.deepEqual(calendarColor('#C2410C'), { name: 'orangered', hex: '#C2410C' }, 'un orange foncé reste un orange');
+  assert.equal(calendarColor('#039BE5').name, 'dodgerblue');
+  assert.equal(calendarColor('#777777').name, 'gray');
   assert.deepEqual(calendarColor(' Crimson '), { name: 'crimson', hex: '#DC143C' });
   assert.equal(calendarColor('#12'), null);
 });
