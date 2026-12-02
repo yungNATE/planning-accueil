@@ -2,15 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import {
-  cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   fingerprint, formatReport, namesFileOf, pendingPlannings, runPending, runProcess,
 } from '../src/process.js';
-import { ROOT, buildPlanning, fill, toBuffer } from './helpers.js';
+import { buildPlanning, copyTool, fill, toBuffer } from './helpers.js';
 
 const NOW = new Date('2026-11-29T12:00:00Z');
 const FILE = 'plannings/2026-11 PLANNING NOVEMBRE.xlsx';
@@ -24,7 +22,7 @@ function november() {
 
 function makeRepo() {
   const root = mkdtempSync(path.join(tmpdir(), 'planning-noms-'));
-  for (const dir of ['config', 'site']) cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  copyTool(root);
   mkdirSync(path.join(root, 'plannings'));
   const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], { cwd: root }).toString().trim();
   git('init', '-q', '-b', 'main');

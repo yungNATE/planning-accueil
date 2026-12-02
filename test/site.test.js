@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runProcess } from '../src/process.js';
 import { renderIndex, renderUpload } from '../src/site.js';
-import { OCTOBER, ROOT } from './helpers.js';
+import { OCTOBER, ROOT, copyTool } from './helpers.js';
 
 test('la page d’ajout connaît le service de dépôt, les mois publiés, et ne se connecte qu’au site et à ce service', () => {
   const html = renderUpload(
@@ -52,7 +52,7 @@ test('les modules du parser utilisés dans le navigateur n’importent aucune AP
 test('la publication copie la page d’ajout, le parser et SheetJS', (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'planning-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const dir of ['config', 'site']) cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  copyTool(root);
   cpSync(OCTOBER, path.join(root, 'plannings', 'PLANNING_OCTOBRE_26.xlsx'));
   runProcess({ root, all: true, now: new Date('2026-11-24T10:00:00Z') });
   for (const file of ['ajouter.html', 'assets/upload.js', 'assets/lib/parse-planning.js', 'assets/lib/util.js', 'assets/lib/names.js', 'assets/vendor/xlsx.js']) {

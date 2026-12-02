@@ -8,9 +8,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { formatReport, runPending, runProcess } from '../src/process.js';
-import {
-  OCTOBER, ROOT, buildPlanning, fill, toBuffer,
-} from './helpers.js';
+import { OCTOBER, buildPlanning, copyTool, fill, toBuffer } from './helpers.js';
 
 const NOW = new Date('2026-11-26T12:00:00Z');
 const november = () => toBuffer(buildPlanning({ title: 'PLANNING NOVEMBRE 2026', start: '2026-11-02', weeks: 4, people: { NATHAN: fill(28, '9H-17H') } }));
@@ -18,7 +16,7 @@ const october = (cell) => toBuffer(buildPlanning({ title: 'PLANNING OCTOBRE 2026
 
 function makeRoot() {
   const root = mkdtempSync(path.join(tmpdir(), 'planning-suppr-'));
-  for (const dir of ['config', 'site']) cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  copyTool(root);
   mkdirSync(path.join(root, 'plannings'));
   return root;
 }

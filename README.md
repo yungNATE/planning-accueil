@@ -160,8 +160,9 @@ Après une modification de la configuration, retraitez tous les plannings (voir 
 - `site/upload.js` (page d’ajout) réutilise dans le navigateur `parse-planning.js`, `util.js`, `names.js` et SheetJS, copiés dans `public/assets/` à chaque publication. Le fichier est lu une première fois sans aucun rapprochement de noms (option `names: {}`), puis relu à chaque modification avec les noms choisis : le résultat affiché est exactement celui de la publication. La page envoie ensuite le fichier et ses noms au service de dépôt et suit l’exécution de l’Action.
 - Le service de dépôt écrit le fichier Excel et `<fichier>.noms.json` en **un seul commit** (API Git Data de GitHub) : une seule publication, jamais un fichier sans ses noms. Si un autre dépôt passe au même moment, le commit est refait sur la nouvelle version de la branche.
 - `src/process.js` applique les noms vérifiés seulement si l’empreinte enregistrée correspond au fichier ; sinon (fichier remplacé directement sur GitHub), ils sont ignorés avec un avertissement.
-- `depot/netlify/functions/depot.mts` (service de dépôt) : routes `/api/verifier`, `/api/deposer`, `/api/supprimer` et `/api/suivi`, appels à l’API GitHub avec `GITHUB_TOKEN`, accès limité au site des plannings (CORS). Une suppression dépose une demande `demandes/supprimer-AAAA-MM.json`, que la publication traite puis retire.
+- `depot/netlify/functions/depot.mts` (service de dépôt) : routes `/api/verifier`, `/api/deposer`, `/api/supprimer`, `/api/regenerer` et `/api/suivi`, appels à l’API GitHub avec `GITHUB_TOKEN`, accès limité au site des plannings (CORS). Une suppression dépose une demande `demandes/supprimer-AAAA-MM.json`, que la publication traite puis retire.
 - `.github/workflows/publier.yml` lance les tests, la conversion, enregistre les fichiers générés dans le dépôt, puis publie `public/` sur GitHub Pages.
+- Les tests n’utilisent que leurs propres fichiers (`test/fixtures/` : un planning d’octobre 2026 et une configuration). Supprimer un mois, changer les réglages ou les alias ne peut donc pas les faire échouer, ni bloquer une publication.
 
 En local (Node 22 ou plus) :
 

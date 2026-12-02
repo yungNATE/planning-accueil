@@ -7,11 +7,11 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { formatReport, runProcess } from '../src/process.js';
-import { OCTOBER, ROOT, buildPlanning, fill, toBuffer } from './helpers.js';
+import { OCTOBER, buildPlanning, copyTool, fill, toBuffer } from './helpers.js';
 
 function makeRoot() {
   const root = mkdtempSync(path.join(tmpdir(), 'planning-'));
-  for (const dir of ['config', 'site']) cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  copyTool(root);
   cpSync(OCTOBER, path.join(root, 'plannings', 'PLANNING_OCTOBRE_26.xlsx'));
   return root;
 }

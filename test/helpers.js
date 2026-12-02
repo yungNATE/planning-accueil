@@ -1,5 +1,5 @@
 // @ts-check
-import { readFileSync } from 'node:fs';
+import { cpSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as XLSXModule from 'xlsx';
@@ -9,7 +9,18 @@ import { addDays, parseIso, weekdayIndex } from '../src/util.js';
 export const XLSX = /** @type {any} */ (XLSXModule).read ? XLSXModule : /** @type {any} */ (XLSXModule).default;
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const OCTOBER = path.join(ROOT, 'plannings', 'PLANNING_OCTOBRE_26.xlsx');
+/**
+ * Fichiers propres aux tests : ni les plannings publiés (plannings/), ni la configuration réelle (config/),
+ * qui changent avec l'usage (suppression d'un mois, réglages) et ne doivent jamais faire échouer les tests.
+ */
+export const FIXTURES = path.join(ROOT, 'test', 'fixtures');
+export const OCTOBER = path.join(FIXTURES, 'PLANNING_OCTOBRE_26.xlsx');
+
+/** Prépare un dépôt de test : pages du site réelles, configuration de test */
+export function copyTool(/** @type {string} */ root) {
+  cpSync(path.join(ROOT, 'site'), path.join(root, 'site'), { recursive: true });
+  cpSync(path.join(FIXTURES, 'config'), path.join(root, 'config'), { recursive: true });
+}
 
 /** Options de lecture utilisées par la publication et la page d'ajout */
 export const READ_OPTIONS = { cellNF: true, cellStyles: true };
