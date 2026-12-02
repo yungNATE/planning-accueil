@@ -184,7 +184,8 @@ export function buildCalendar({ name, events, subscription = false, color = null
     `NAME:${escapeText(name)}`,
     `X-WR-TIMEZONE:${TZID}`,
   ];
-  if (tint) lines.push(`COLOR:${tint.name}`, `X-APPLE-CALENDAR-COLOR:${tint.hex}`);
+  // Couleur de l'agenda : propriété standard (RFC 7986) et variantes de fait (Apple, Outlook, Funambol)
+  if (tint) lines.push(`COLOR:${tint.name}`, `X-APPLE-CALENDAR-COLOR:${tint.hex}`, `X-OUTLOOK-COLOR:${tint.hex}`, `X-FUNAMBOL-COLOR:${tint.hex}`);
   if (subscription) lines.push('REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H');
   lines.push(...VTIMEZONE_PARIS);
 

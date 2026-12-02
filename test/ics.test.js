@@ -92,7 +92,7 @@ test('couleur proposée : agenda et créneaux, nom CSS (RFC 7986) et code pour A
   const events = employeeEvents(employee, { title: 'Accueil', source: planning.source, stamp });
   const text = buildCalendar({ name: 'Accueil', events, subscription: true, color: 'teal' });
   const head = text.slice(0, text.indexOf('BEGIN:VTIMEZONE'));
-  assert.match(head, /\r\nCOLOR:teal\r\nX-APPLE-CALENDAR-COLOR:#008080\r\n/);
+  assert.match(head, /\r\nCOLOR:teal\r\nX-APPLE-CALENDAR-COLOR:#008080\r\nX-OUTLOOK-COLOR:#008080\r\nX-FUNAMBOL-COLOR:#008080\r\n/);
   assert.equal(text.match(/\r\nCOLOR:teal\r\n/g).length, events.length + 1, 'une fois pour l’agenda, une fois par créneau');
   assert.equal(parseCalendar(text).length, events.length, 'toujours lisible par ical.js');
   assert.doesNotMatch(buildCalendar({ name: 'Accueil', events }), /COLOR/);
