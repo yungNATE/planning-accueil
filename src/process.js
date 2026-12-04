@@ -386,13 +386,29 @@ export function runProcess(options) {
   for (const entry of readdirSync(icsDir, { withFileTypes: true })) {
     if (entry.isDirectory() && /^\d{4}-\d{2}$/.test(entry.name) && !months.has(entry.name)) rmSync(path.join(icsDir, entry.name), { recursive: true, force: true });
   }
+  /* Qui travaille quand, tous mois confondus (le dernier planning traité fait foi pour un jour commun) :
+     sert à indiquer dans chaque créneau les collègues qui passent avant, en même temps et après */
+  /** @type {Map<string, number>} */
+  const dayOwner = new Map();
+  all.forEach((d, index) => { for (const day of d.days) dayOwner.set(day, index); });
+  /** @type {import('./ics.js').Roster} */
+  const roster = new Map();
+  all.forEach((d, index) => {
+    for (const employee of d.employees) {
+      for (const [date, day] of Object.entries(employee.days)) {
+        if (dayOwner.get(date) !== index) continue;
+        for (const slot of day.slots) roster.set(date, [...(roster.get(date) ?? []), { slug: employee.slug, name: employee.name, slot }]);
+      }
+    }
+  });
+
   for (const d of all) {
     const monthDir = path.join(icsDir, d.month);
     rmSync(monthDir, { recursive: true, force: true });
     mkdirSync(monthDir, { recursive: true });
     for (const employee of d.employees) {
       if (!employee.slotCount) continue;
-      const events = employeeEvents(employee, { title: settings.titre, location: settings.lieu, source: d.source, stamp: d.processedAt });
+      const events = employeeEvents(employee, { title: settings.titre, location: settings.lieu, source: d.source, stamp: d.processedAt, roster });
       writeFileSync(
         path.join(monthDir, `${employee.slug}.ics`),
         buildCalendar({ name: `${settings.titre} – ${employee.name} – ${capitalize(d.label ?? monthLabel(d.month))}`, events, color: settings.couleur }),
@@ -408,10 +424,7 @@ export function runProcess(options) {
     }
   }
 
-  /* 3. Fichiers d'abonnement : tous les mois, le dernier planning traité décide d'un jour commun */
-  /** @type {Map<string, number>} */
-  const dayOwner = new Map();
-  all.forEach((d, index) => { for (const day of d.days) dayOwner.set(day, index); });
+  /* 3. Fichiers d'abonnement : tous les mois, le dernier planning traité décide d'un jour commun (dayOwner) */
 
   /** @type {Map<string, { name: string, events: import('./ics.js').CalendarEvent[] }>} */
   const people = new Map();
@@ -422,7 +435,7 @@ export function runProcess(options) {
       person.name = employee.name;
       person.events.push(...employeeEvents(
         { slug: employee.slug, days: owned },
-        { title: settings.titre, location: settings.lieu, source: d.source, stamp: d.processedAt },
+        { title: settings.titre, location: settings.lieu, source: d.source, stamp: d.processedAt, roster },
       ));
       people.set(employee.slug, person);
     }

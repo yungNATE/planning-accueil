@@ -89,10 +89,62 @@ function utcStamp(/** @type {string} */ iso) {
  */
 
 /**
+ * @typedef {{ slug: string, name: string, slot: import('./parse-planning.js').Slot }} RosterSlot
+ * @typedef {Map<string, RosterSlot[]>} Roster  qui travaille quand : créneaux de chacun, par jour (AAAA-MM-JJ)
+ */
+
+const minutes = (/** @type {string} */ hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/**
+ * Collègues autour d'un créneau, pour sa description : qui commence avant, en même temps, après.
+ * Sont pris les créneaux du même jour, une nuit de la veille qui se termine ce jour-là, et, pour un créneau
+ * de nuit, la relève du lendemain matin (créneau qui commence au plus tard à la fin de celui-ci).
+ * @param {string} slug la personne elle-même, exclue
+ * @param {string} date
+ * @param {import('./parse-planning.js').Slot} slot
+ * @param {Roster} roster
+ * @returns {string[]} lignes « Avant : … », « En même temps : … », « Après : … »
+ */
+export function teamAround(slug, date, slot, roster) {
+  const start = minutes(slot.start);
+  const end = minutes(slot.end) + (slot.overnight ? 1440 : 0);
+  /** @type {{ name: string, at: number, label: string }[]} */
+  const around = [];
+  const range = (/** @type {import('./parse-planning.js').Slot} */ s) => `${formatHour(s.start)}–${formatHour(s.end)}`;
+  for (const r of roster.get(date) ?? []) {
+    if (r.slug !== slug) around.push({ name: r.name, at: minutes(r.slot.start), label: range(r.slot) });
+  }
+  for (const r of roster.get(addDays(date, -1)) ?? []) {
+    if (r.slug !== slug && r.slot.overnight) around.push({ name: r.name, at: minutes(r.slot.start) - 1440, label: `la veille, ${range(r.slot)}` });
+  }
+  if (slot.overnight) {
+    for (const r of roster.get(addDays(date, 1)) ?? []) {
+      const at = minutes(r.slot.start) + 1440;
+      if (r.slug !== slug && at <= end) around.push({ name: r.name, at, label: `le lendemain, ${range(r.slot)}` });
+    }
+  }
+  if (!around.length) return ['Personne d’autre au planning ce jour-là.'];
+  around.sort((a, b) => a.at - b.at || a.name.localeCompare(b.name, 'fr'));
+  /** @param {(at: number) => boolean} keep */
+  const group = (keep) => {
+    /** @type {Map<string, string[]>} */
+    const byName = new Map();
+    for (const a of around.filter((x) => keep(x.at))) byName.set(a.name, [...(byName.get(a.name) ?? []), a.label]);
+    return [...byName].map(([name, labels]) => `${name} (${labels.join(', ')})`).join(', ');
+  };
+  return [
+    ['Avant', group((at) => at < start)],
+    ['En même temps', group((at) => at === start)],
+    ['Après', group((at) => at > start)],
+  ].filter(([, people]) => people).map(([when, people]) => `${when} : ${people}`);
+}
+
+/**
  * Événements d'un employé à partir des journées parsées.
  * UID stable : <AAAAMMJJ>-<slug>[-n]@planning-accueil (n à partir du 2e créneau de la journée).
+ * roster : si fourni, la description indique les collègues présents autour de chaque créneau (teamAround).
  * @param {{ slug: string, days: Record<string, import('./parse-planning.js').DayEntry> }} employee
- * @param {{ title: string, location?: string, source: string, stamp: string }} options
+ * @param {{ title: string, location?: string, source: string, stamp: string, roster?: Roster }} options
  * @returns {CalendarEvent[]}
  */
 export function employeeEvents(employee, options) {
@@ -107,7 +159,11 @@ export function employeeEvents(employee, options) {
         end: slot.end,
         overnight: slot.overnight,
         summary: `${options.title} ${formatHour(slot.start)}–${formatHour(slot.end)}`,
-        description: `Saisie dans le planning : ${day.raw}\nFichier : ${options.source}`,
+        description: [
+          ...(options.roster ? [...teamAround(employee.slug, date, slot, options.roster), ''] : []),
+          `Saisie dans le planning : ${day.raw}`,
+          `Fichier : ${options.source}`,
+        ].join('\n'),
         location: options.location || undefined,
         stamp: options.stamp,
       });
