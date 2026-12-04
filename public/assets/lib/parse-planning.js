@@ -120,6 +120,22 @@ function decodeAddress(addr) {
 const hhmm = (h, m) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 
 /**
+ * Texte d'une case en plus des horaires (« 8H-12H FORMATION » → « FORMATION »), vide s'il n'y en a pas.
+ * Sert de note dans la description du créneau.
+ * @param {unknown} value
+ */
+export function cellNote(value) {
+  const text = normalizeText(value);
+  if (!text || /^\d{1,2}\s*-\s*\d{1,2}$/.test(text)) return '';
+  let rest = text;
+  for (const m of text.matchAll(RANGE_RE)) {
+    if (/[H:.]/.test(m[0].slice(m[1].length))) rest = rest.replace(m[0].slice(m[1].length), ' ');
+  }
+  rest = rest.replace(/[/+&,;]/g, ' ').replace(/(^|\s)(ET|PUIS)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+  return /\p{L}/u.test(rest) ? rest : '';
+}
+
+/**
  * Interprète le contenu d'une case.
  * - un ou plusieurs créneaux (« 15H30-23H », « 8h à 15h », « 08:00-12:00 », « 8H-12H / 14H-18H », « 8-15 ») → work
  * - créneaux accompagnés de chiffres non reconnus (« 8H-12H / 14H ») → partial : créneaux gardés, à signaler
