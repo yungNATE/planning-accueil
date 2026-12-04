@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { employeeEvents, teamAround } from '../src/ics.js';
+import { cellNote } from '../src/parse-planning.js';
 
 const slot = (start, end) => ({ start, end, overnight: end <= start });
 /** @param {Record<string, [string, string, string][]>} days date → [slug, nom, « 8:00-15:40 »] */
@@ -58,10 +59,22 @@ test('deux créneaux d’une même personne le même jour : regroupés', () => {
   ]);
 });
 
-test('description du créneau : l’équipe en premier, puis la saisie et le fichier ; rien sans roster', () => {
-  const employee = { slug: 'tom', days: { '2026-12-03': { raw: '8H-15H40', cell: 'F9', slots: [slot('08:00', '15:40')] } } };
+test('description du créneau : seulement l’équipe, plus la note de la case s’il y en a une', () => {
+  const employee = (raw) => ({ slug: 'tom', days: { '2026-12-03': { raw, cell: 'F9', slots: [slot('08:00', '15:40')] } } });
   const base = { title: 'Accueil', source: 'PLANNING DECEMBRE.xlsx', stamp: '2026-12-04T10:00:00.000Z' };
-  assert.equal(employeeEvents(employee, { ...base, roster: day })[0].description,
-    'En même temps : Léa (8h–12h)\nAprès : Sylvain (15h40–23h10)\n\nSaisie dans le planning : 8H-15H40\nFichier : PLANNING DECEMBRE.xlsx');
-  assert.equal(employeeEvents(employee, base)[0].description, 'Saisie dans le planning : 8H-15H40\nFichier : PLANNING DECEMBRE.xlsx');
+  assert.equal(employeeEvents(employee('8H-15H40'), { ...base, roster: day })[0].description, 'En même temps : Léa (8h–12h)\nAprès : Sylvain (15h40–23h10)');
+  assert.equal(employeeEvents(employee('8H-15H40 FORMATION'), { ...base, roster: day })[0].description,
+    'En même temps : Léa (8h–12h)\nAprès : Sylvain (15h40–23h10)\nNote : FORMATION');
+  assert.equal(employeeEvents(employee('8H-15H40'), base)[0].description, undefined);
+});
+
+test('note d’une case : le texte en plus des horaires, rien d’autre', () => {
+  assert.equal(cellNote('8H-15H40'), '');
+  assert.equal(cellNote('8H-12H / 14H-18H'), '');
+  assert.equal(cellNote('de 8h à 15h'), '');
+  assert.equal(cellNote('8-15'), '');
+  assert.equal(cellNote('8H-12H et 14H-18H'), '');
+  assert.equal(cellNote('8H-12H FORMATION'), 'FORMATION');
+  assert.equal(cellNote('Réunion 14h-16h'), 'REUNION');
+  assert.equal(cellNote('8H-12H + caisse'), 'CAISSE');
 });

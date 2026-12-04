@@ -5,6 +5,7 @@
  * ils restent justes au changement d'heure, quel que soit le fuseau de la machine qui génère le fichier.
  */
 import { addDays, formatHour } from './util.js';
+import { cellNote } from './parse-planning.js';
 
 const CRLF = '\r\n';
 const PRODID = '-//planning-accueil//Plannings Accueil//FR';
@@ -142,7 +143,8 @@ export function teamAround(slug, date, slot, roster) {
 /**
  * Événements d'un employé à partir des journées parsées.
  * UID stable : <AAAAMMJJ>-<slug>[-n]@planning-accueil (n à partir du 2e créneau de la journée).
- * roster : si fourni, la description indique les collègues présents autour de chaque créneau (teamAround).
+ * Description : les collègues présents autour du créneau (teamAround, si roster est fourni), puis la note
+ * de la case s'il y en a une (cellNote).
  * @param {{ slug: string, days: Record<string, import('./parse-planning.js').DayEntry> }} employee
  * @param {{ title: string, location?: string, source: string, stamp: string, roster?: Roster }} options
  * @returns {CalendarEvent[]}
@@ -159,11 +161,11 @@ export function employeeEvents(employee, options) {
         end: slot.end,
         overnight: slot.overnight,
         summary: `${options.title} ${formatHour(slot.start)}–${formatHour(slot.end)}`,
+        // Collègues autour du créneau, et le texte de la case en plus des horaires s'il y en a un
         description: [
-          ...(options.roster ? [...teamAround(employee.slug, date, slot, options.roster), ''] : []),
-          `Saisie dans le planning : ${day.raw}`,
-          `Fichier : ${options.source}`,
-        ].join('\n'),
+          ...(options.roster ? teamAround(employee.slug, date, slot, options.roster) : []),
+          ...(cellNote(day.raw) ? [`Note : ${cellNote(day.raw)}`] : []),
+        ].join('\n') || undefined,
         location: options.location || undefined,
         stamp: options.stamp,
       });
